@@ -60,7 +60,7 @@ require manual admin approval.
 
 ## Development
 
-Use [git-send-email](https://git-scm.com/docs/git-send-email) to send a patch to my [mailing list](https://lists.sr.ht/~aw/patches):  [mailto:~aw/patches@lists.sr.ht](~aw/patches@lists.sr.ht)
+Use [git-send-email](https://git-scm.com/docs/git-send-email) to send a patch to my [mailing list](https://lists.sr.ht/~aw/patches):  [~aw/patches@lists.sr.ht](mailto:~aw/patches@lists.sr.ht)
 
 ## Donate
 
