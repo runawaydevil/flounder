@@ -60,7 +60,7 @@ require manual admin approval.
 
 ## Development
 
-Open a PR, or use one of the mailing lists on https://github.com/alexwennerberg
+Use [git-send-email](https://git-scm.com/docs/git-send-email) to send a patch to my [mailing list](https://lists.sr.ht/~aw/patches):  [mailto:~aw/patches@lists.sr.ht](~aw/patches@lists.sr.ht)
 
 ## Donate
 
