@@ -3,11 +3,6 @@ package main
 import (
 	"bytes"
 	"fmt"
-	gmi "git.sr.ht/~adnano/go-gemini"
-	"github.com/gorilla/handlers"
-	"github.com/gorilla/sessions"
-	_ "github.com/mattn/go-sqlite3"
-	"golang.org/x/crypto/bcrypt"
 	"html/template"
 	"io"
 	"io/ioutil"
@@ -19,6 +14,12 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	gmi "git.sr.ht/~adnano/go-gemini"
+	"github.com/gorilla/handlers"
+	"github.com/gorilla/sessions"
+	_ "github.com/mattn/go-sqlite3"
+	"golang.org/x/crypto/bcrypt"
 )
 
 var t *template.Template

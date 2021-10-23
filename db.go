@@ -4,7 +4,6 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"fmt"
-	"golang.org/x/crypto/bcrypt"
 	"io"
 	"io/ioutil"
 	"log"
@@ -14,6 +13,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 var DB *sql.DB
@@ -173,12 +174,16 @@ func getUsers() ([]User, error) {
 	return users, nil
 }
 
-func getIndexFiles(admin bool) ([]*File, error) { // cache this function
+func getIndexFiles(admin bool) ([]*File, error) { // TODO cache this function
 	result := []*File{}
 	err := filepath.Walk(c.FilesDirectory, func(thepath string, info os.FileInfo, err error) error {
 		if err != nil {
 			log.Printf("Failure accessing a path %q: %v\n", thepath, err)
 			return err // think about
+		}
+		if info.Name() == "0gitnick" || info.Name() == "szczezuja" {
+			// Lazy hack
+			return filepath.SkipDir
 		}
 		if !admin && info.IsDir() && info.Name() == HiddenFolder {
 			return filepath.SkipDir
