@@ -675,6 +675,7 @@ func resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// unused atm
 func proxyFinger(w http.ResponseWriter, r *http.Request) {
 	// Create connection
 	var output string
@@ -813,7 +814,6 @@ func runHTTPServer() {
 	// handle user files based on subdomain or custom domains
 	// also routes to proxy
 	serveMux.HandleFunc("proxy."+hostname+"/", proxyGemini)
-	serveMux.HandleFunc("finger."+hostname+"/", proxyFinger)
 	serveMux.HandleFunc("/", userFile)
 	srv := &http.Server{
 		ReadTimeout:  5 * time.Second,
