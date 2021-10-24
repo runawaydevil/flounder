@@ -181,7 +181,7 @@ func getIndexFiles(admin bool) ([]*File, error) { // TODO cache this function
 			log.Printf("Failure accessing a path %q: %v\n", thepath, err)
 			return err // think about
 		}
-		if info.Name() == "0gitnick" || info.Name() == "szczezuja" {
+		if info.Name() == "0gitnick" || info.Name() == "szczezuja" || info.Name() == "singletona082" {
 			// Lazy hack
 			return filepath.SkipDir
 		}
