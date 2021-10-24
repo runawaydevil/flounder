@@ -3,12 +3,14 @@ package main
 import (
 	"flag"
 	"fmt"
+
 	// "github.com/go-co-op/gocron"
-	"github.com/gorilla/sessions"
 	"io"
 	"log"
 	"os"
 	"sync"
+
+	"github.com/gorilla/sessions"
 	// "time"
 )
 
@@ -62,6 +64,10 @@ func main() {
 		}()
 		go func() {
 			runSFTPServer()
+			wg.Done()
+		}()
+		go func() {
+			runFingerServer()
 			wg.Done()
 		}()
 		wg.Wait()

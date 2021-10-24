@@ -1,8 +1,9 @@
 package main
 
 import (
-	"github.com/BurntSushi/toml"
 	"path/filepath"
+
+	"github.com/BurntSushi/toml"
 )
 
 const HiddenFolder = ".hidden"
