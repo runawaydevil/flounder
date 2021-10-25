@@ -23,7 +23,7 @@ func runFingerServer() {
 				w.Write([]byte("Not found\n"))
 				return
 			}
-			i, err := os.Stat(fullPath)
+			// i, err := os.Stat(fullPath)
 			if err != nil {
 				w.Write([]byte("Error\n"))
 				return
@@ -33,9 +33,9 @@ func runFingerServer() {
 				w.Write([]byte("Error\n"))
 				return
 			}
-			updatedString := i.ModTime().Format("2006-01")
-			w.Write([]byte("\n---\nUpdated: "))
-			w.Write([]byte(updatedString))
+			// updatedString := i.ModTime().Format("2006-01")
+			// w.Write([]byte("\n---\nUpdated: "))
+			// w.Write([]byte(updatedString))
 		}),
 		Addr:          ":7979",
 		ReadTimeout:   5 * time.Minute,
