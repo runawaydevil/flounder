@@ -18,6 +18,7 @@ func runFingerServer() {
 		Handler: finger.HandlerFunc(func(ctx context.Context, w io.Writer, q *finger.Query) {
 			if q.Username == "" {
 				w.Write([]byte("You've found the flounder finger server. Welcome.\n"))
+				return
 			}
 			userName := filepath.Clean(q.Username)
 			fullPath := path.Join(c.FilesDirectory, userName, "finger")
