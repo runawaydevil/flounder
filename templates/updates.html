@@ -1,0 +1,20 @@
+{{template "header" .}}
+<h1>🐟{{.Config.SiteTitle}}!</h1>
+{{template "nav.html" .}}
+<br>
+<p>
+<h2>Recently updated files from <a href="//{{.User}}.{{.Config.Host}}">{{.User}}.{{.Config.Host}}</a></h2>
+{{ range .Files }}
+<div class="indent-wrap">
+  <a href="//{{.Creator}}.{{$.Config.Host}}" class='person-link'>
+   {{ .Creator }}</a>
+  <em>{{.TimeAgo}}</em>
+  <a href="//{{.Creator}}.{{$.Config.Host}}/{{.Name}}">
+   {{ .Name}}
+  </a> {{ if eq .Creator $.AuthUser.Username }} (<a href="//{{$.Config.Host}}/edit/{{.Name}}">edit</a>){{ end}}
+</div>
+{{end}}
+<br>
+<hr class="thin">
+Made with <a href="https://github.com/alexwennerberg/flounder">Flounder</a>. <a href="https://www.buymeacoffee.com/alexwennerberg">Donate!</a>
+{{template "footer" .}}

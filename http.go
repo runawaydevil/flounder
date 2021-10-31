@@ -63,7 +63,7 @@ func rootHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user := getAuthUser(r)
-	indexFiles, err := getIndexFiles(user.IsAdmin)
+	indexFiles, err := getUpdatedFiles(user.IsAdmin, "")
 	if err != nil {
 		serverError(w, err)
 		return
@@ -80,6 +80,28 @@ func rootHandler(w http.ResponseWriter, r *http.Request) {
 		Users    []string
 	}{c, user, indexFiles, allUsers}
 	err = t.ExecuteTemplate(w, "index.html", data)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+}
+
+func updatesHandler(w http.ResponseWriter, r *http.Request) {
+	// user
+	authUser := getAuthUser(r)
+	username := filepath.Clean(r.URL.Path[len("/updates/"):])
+	files, err := getUpdatedFiles(authUser.IsAdmin, username)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	data := struct {
+		Config   Config
+		AuthUser AuthUser
+		User     string
+		Files    []*File
+	}{c, authUser, username, files}
+	err = t.ExecuteTemplate(w, "updates.html", data)
 	if err != nil {
 		serverError(w, err)
 		return
@@ -795,6 +817,7 @@ func runHTTPServer() {
 	serveMux.HandleFunc(hostname+"/my_site/flounder-archive.zip", archiveHandler)
 	serveMux.HandleFunc(hostname+"/admin", adminHandler)
 	serveMux.HandleFunc(hostname+"/edit/", editFileHandler)
+	serveMux.HandleFunc(hostname+"/updates/", updatesHandler)
 	serveMux.HandleFunc(hostname+"/upload", uploadFilesHandler)
 	serveMux.Handle(hostname+"/login", limit(http.HandlerFunc(loginHandler)))
 	serveMux.Handle(hostname+"/register", limit(http.HandlerFunc(registerHandler)))

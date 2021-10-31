@@ -174,9 +174,15 @@ func getUsers() ([]User, error) {
 	return users, nil
 }
 
-func getIndexFiles(admin bool) ([]*File, error) { // TODO cache this function
+// admin tells you whether to show hidden files etc
+// make sure user is a clean string
+func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache this function
 	result := []*File{}
-	err := filepath.Walk(c.FilesDirectory, func(thepath string, info os.FileInfo, err error) error {
+	dir := c.FilesDirectory
+	if user != "" {
+		dir = path.Join(dir, user)
+	}
+	err := filepath.Walk(dir, func(thepath string, info os.FileInfo, err error) error {
 		if err != nil {
 			log.Printf("Failure accessing a path %q: %v\n", thepath, err)
 			return err // think about
