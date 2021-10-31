@@ -130,10 +130,11 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := struct {
+		Config   Config
 		AuthUser AuthUser
 		User     string
 		Files    []*File
-	}{authUser, username, files}
+	}{c, authUser, username, files}
 	err = t.ExecuteTemplate(w, "updates.html", data)
 	if err != nil {
 		serverError(w, err)
