@@ -2,6 +2,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"html/template"
 	"io"
@@ -41,15 +42,23 @@ func proxyGemini(w http.ResponseWriter, r *http.Request) {
 		req.URL, err = url.Parse(fmt.Sprintf("gemini://%s/", spath[1]))
 	}
 	req.URL.RawQuery = r.URL.RawQuery
-	client := gemini.Client{
-		Timeout: 60 * time.Second,
-	}
+	client := gemini.Client{}
 
 	if h := (url.URL{Host: req.Host}); h.Port() == "" {
 		req.Host += ":1965"
 	}
 
-	resp, err := client.Do(&req)
+	d := time.Now().Add(1 * time.Minute)
+	ctx, cancel := context.WithDeadline(context.Background(), d)
+	defer cancel()
+	select {
+	case <-time.After(1 * time.Minute):
+		fmt.Println("overslept")
+	case <-ctx.Done():
+		fmt.Println(ctx.Err())
+	}
+
+	resp, err := client.Do(ctx, &req)
 	if err != nil {
 		w.WriteHeader(http.StatusBadGateway)
 		fmt.Fprintf(w, "Gateway error: %v", err)

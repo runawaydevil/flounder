@@ -4,8 +4,6 @@ import (
 	"bufio"
 	"database/sql"
 	"fmt"
-	gmi "git.sr.ht/~adnano/go-gemini"
-	"github.com/gorilla/handlers"
 	"io"
 	"log"
 	"net"
@@ -17,6 +15,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/gorilla/handlers"
 )
 
 // Copy pasted from gorilla handler library, modified slightly
@@ -154,29 +154,6 @@ func appendQuoted(buf []byte, s string) []byte {
 	return buf
 }
 
-// Parse logs and write to database
-
-// Anonymize user and IP?
-
-func logGemini(r *gmi.Request) {
-	var ipAddr string
-	if r.RemoteAddr != nil {
-		ipAddr = r.RemoteAddr.String()
-	} else {
-		ipAddr = ""
-	}
-	host, _, err := net.SplitHostPort(ipAddr)
-	if err != nil {
-		host = ipAddr
-	}
-	line := fmt.Sprintf("gemini %s - [%s] %s %s\n", host,
-		time.Now().Format(apacheTS),
-		r.URL.Host,
-		r.URL.Path)
-	buf := []byte(line)
-	log.Writer().Write(buf)
-}
-
 // notall fields set for both protocols
 type LogLine struct {
 	Timestamp time.Time
@@ -198,28 +175,16 @@ values (?, ?, ?, ?, ?, ?, ?, ?, ?)`, ll.Timestamp.Format(time.RFC3339), ll.Proto
 	}
 }
 
+// TODO remove this junk, just use prometheus
 const httpLogRegex = `^(.*?) - (.*?) \[(.*?)\] (.*?) \"(.*) (.*) .*\" - (.*) - (\d*)`
-const geminiLogRegex = `^gemini (.*?) - \[(.*?)\] (.*?) (.*)`
 
 var rxHttp *regexp.Regexp = regexp.MustCompile(httpLogRegex)
-var rxGemini *regexp.Regexp = regexp.MustCompile(geminiLogRegex)
 
 func lineToLogLine(line string) (*LogLine, error) {
 	result := LogLine{}
 	var ts string
 	if strings.HasPrefix(line, "gemini") {
-		matches := rxGemini.FindStringSubmatch(line)
-		if len(matches) < 5 {
-			return nil, nil // TODO better error
-		} else {
-			result.ReqIP = matches[1]
-			ts = matches[2]
-			result.Timestamp, _ = time.Parse(apacheTS, ts)
-			result.DestHost = matches[3]
-			result.Path = matches[4]
-			result.Protocol = "gemini"
-			// etc
-		}
+		// nul
 	} else {
 		matches := rxHttp.FindStringSubmatch(line)
 		if len(matches) < 8 {

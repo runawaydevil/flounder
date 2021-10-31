@@ -2,10 +2,7 @@ package main
 
 import (
 	"bytes"
-	"crypto/tls"
-	"crypto/x509/pkix"
-	gmi "git.sr.ht/~adnano/go-gemini"
-	"git.sr.ht/~adnano/go-gemini/certificate"
+	"context"
 	"io"
 	"io/ioutil"
 	"log"
@@ -15,6 +12,9 @@ import (
 	"strings"
 	"text/template"
 	"time"
+
+	gmi "git.sr.ht/~adnano/go-gemini"
+	"git.sr.ht/~adnano/go-gemini/certificate"
 )
 
 var gt *template.Template
@@ -54,7 +54,6 @@ func generateFolderPage(fullpath string) string {
 }
 
 func gmiIndex(w gmi.ResponseWriter, r *gmi.Request) {
-	logGemini(r) // TODO move into wrapper
 	t, err := template.ParseFiles("templates/index.gmi")
 	if err != nil {
 		log.Fatal(err)
@@ -63,7 +62,7 @@ func gmiIndex(w gmi.ResponseWriter, r *gmi.Request) {
 	users, err := getActiveUserNames()
 	if err != nil {
 		log.Println(err)
-		w.Status(gmi.StatusTemporaryFailure)
+		w.WriteHeader(gmi.StatusTemporaryFailure, "Server Error")
 	}
 	data := struct {
 		Host      string
@@ -79,8 +78,13 @@ func gmiIndex(w gmi.ResponseWriter, r *gmi.Request) {
 	t.Execute(w, data)
 }
 
-func gmiPage(w gmi.ResponseWriter, r *gmi.Request) {
-	logGemini(r) // TODO move into wrapper
+func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
+	// redundant
+	hostname := strings.SplitN(c.Host, ":", 2)[0]
+	if strings.HasPrefix(r.Host, hostname) {
+		gmiIndex(w, r)
+		return
+	}
 	var userName string
 	custom := domains[r.URL.Host]
 	if custom != "" {
@@ -92,21 +96,21 @@ func gmiPage(w gmi.ResponseWriter, r *gmi.Request) {
 	if fileName == "/" {
 		fileName = "index.gmi"
 	} else if strings.HasPrefix(fileName, "/"+HiddenFolder) {
-		w.Status(gmi.StatusNotFound)
+		w.WriteHeader(gmi.StatusNotFound, "Not found")
 		return
 	}
 	fullPath := path.Join(c.FilesDirectory, userName, fileName)
 	if fileName == "/gemlog" { // temp hack
 		_, err := os.Stat(path.Join(fullPath, "index.gmi"))
 		if err != nil {
-			w.Meta("text/gemini")
+			w.WriteHeader(gmi.StatusSuccess, "text/gemini")
 			io.Copy(w, strings.NewReader(generateGemfeedPage(userName)))
 			return
 		}
 	} else if fileName == "/gemlog/atom.xml" {
 		_, err := os.Stat(fullPath)
 		if err != nil {
-			w.Meta("application/atom+xml")
+			w.WriteHeader(gmi.StatusSuccess, "application/atom+xml")
 			feed := generateFeedFromUser(userName)
 			atomString := feed.toAtomFeed()
 			io.Copy(w, strings.NewReader(atomString))
@@ -114,7 +118,7 @@ func gmiPage(w gmi.ResponseWriter, r *gmi.Request) {
 		}
 	}
 
-	gmi.ServeFile(w, gmi.Dir(path.Join(c.FilesDirectory, userName)), fileName)
+	gmi.ServeFile(w, os.DirFS(path.Join(c.FilesDirectory, userName)), fileName)
 }
 
 func runGeminiServer() {
@@ -130,30 +134,16 @@ func runGeminiServer() {
 
 	hostname := strings.SplitN(c.Host, ":", 2)[0]
 	// is this necc?
-	err = server.Certificates.Load(c.GeminiCertStore)
-	if err != nil {
-	}
-	server.GetCertificate = func(h string) (tls.Certificate, error) {
-		log.Println("Generating certificate for", h)
-		return certificate.Create(certificate.CreateOptions{
-			Subject: pkix.Name{
-				CommonName: h,
-			},
-			DNSNames: []string{h},
-			Duration: time.Hour * 8760 * 100, // 100 years
-		})
-	}
+	certificates := &certificate.Store{}
+	certificates.Register("*." + hostname)
+	server.GetCertificate = certificates.Get
 
-	var mux gmi.ServeMux
-	// replace with wildcard cert
-	mux.HandleFunc("/", gmiIndex)
+	var mux gmi.Mux
 
-	var wildcardMux gmi.ServeMux
-	wildcardMux.HandleFunc("/", gmiPage)
-	server.Handle(hostname, &mux)
-	server.Handle("*", &wildcardMux)
+	mux.HandleFunc("/", gmiPage)
+	server.Handler = gmi.LoggingMiddleware(&mux)
 
-	err = server.ListenAndServe()
+	err = server.ListenAndServe(context.Background())
 	if err != nil {
 		log.Fatal(err)
 	}
