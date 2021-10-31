@@ -137,6 +137,9 @@ func runGeminiServer() {
 	certificates := &certificate.Store{}
 	certificates.Register("*." + hostname)
 	certificates.Register(hostname)
+	for k, _ := range domains {
+		certificates.Register(k)
+	}
 	server.GetCertificate = certificates.Get
 
 	var mux gmi.Mux
