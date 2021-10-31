@@ -81,7 +81,7 @@ func gmiIndex(w gmi.ResponseWriter, r *gmi.Request) {
 func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 	// redundant
 	hostname := strings.SplitN(c.Host, ":", 2)[0]
-	if strings.HasPrefix(r.Host, hostname) {
+	if r.URL.Host == hostname {
 		gmiIndex(w, r)
 		return
 	}
@@ -136,6 +136,7 @@ func runGeminiServer() {
 	// is this necc?
 	certificates := &certificate.Store{}
 	certificates.Register("*." + hostname)
+	certificates.Register(hostname)
 	server.GetCertificate = certificates.Get
 
 	var mux gmi.Mux
