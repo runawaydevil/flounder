@@ -4,7 +4,7 @@ go 1.15
 
 require (
 	git.sr.ht/~adnano/go-gemini v0.1.14-0.20210214021019-595b0d049034
-	git.sr.ht/~aw/gorilla-feeds v1.1.2
+	git.sr.ht/~aw/gorilla-feeds v1.1.3
 	github.com/BurntSushi/toml v0.3.1
 	github.com/gorilla/handlers v1.5.1
 	github.com/gorilla/sessions v1.2.1

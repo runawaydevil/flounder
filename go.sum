@@ -1,7 +1,7 @@
 git.sr.ht/~adnano/go-gemini v0.1.14-0.20210214021019-595b0d049034 h1:duv1TxH0cWtX8IVffgOKIjO0qaRAaDce2MlTCoqk6V4=
 git.sr.ht/~adnano/go-gemini v0.1.14-0.20210214021019-595b0d049034/go.mod h1:hQ75Y0i5jSFL+FQ7AzWVAYr5LQsaFC7v3ZviNyj46dY=
-git.sr.ht/~aw/gorilla-feeds v1.1.2 h1:dM9S3mTsUEQihHbMIixamdM7TAzKi8HBgNeKce39PZc=
-git.sr.ht/~aw/gorilla-feeds v1.1.2/go.mod h1:VLpbtNDEWoaJKU41Crj6r3ChvlqYvBm56c0O6IM457g=
+git.sr.ht/~aw/gorilla-feeds v1.1.3 h1:cotKXVrfTVGWFxkd6pvPgLJRtzzXyDUBQJkHK3PEUmI=
+git.sr.ht/~aw/gorilla-feeds v1.1.3/go.mod h1:VLpbtNDEWoaJKU41Crj6r3ChvlqYvBm56c0O6IM457g=
 github.com/BurntSushi/toml v0.3.1 h1:WXkYYl6Yr3qBf1K79EBnL4mak0OimBfB0XUf9Vl28OQ=
 github.com/BurntSushi/toml v0.3.1/go.mod h1:xHWCNGjB5oqiDr8zfno3MHue2Ht5sIBksp03qcyfWMU=
 github.com/davecgh/go-spew v1.1.0 h1:ZDRjVQ15GmhC3fiQ8ni8+OwkZQO4DARzQgrnXU1Liz8=
