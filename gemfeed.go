@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"git.sr.ht/~aw/gorilla-feeds"
+	feeds "git.sr.ht/~aw/gorilla-feeds"
 )
 
 type Gemfeed struct {
