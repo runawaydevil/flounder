@@ -2,4 +2,6 @@
 <title>Error!</title>
 <h1>Error</h1>
 <div class="error">{{.StatusCode}} {{ .ErrorMsg }}</div>
+<br>
+<a href="//{{$.Config.Host}}">home</a>
 {{template "footer" .}}
