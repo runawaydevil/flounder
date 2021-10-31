@@ -17,6 +17,7 @@ import (
 	"time"
 
 	gmi "git.sr.ht/~adnano/go-gemini"
+	feeds "git.sr.ht/~aw/gorilla-feeds"
 	"github.com/gorilla/handlers"
 	"github.com/gorilla/sessions"
 	_ "github.com/mattn/go-sqlite3"
@@ -89,18 +90,50 @@ func rootHandler(w http.ResponseWriter, r *http.Request) {
 func updatesHandler(w http.ResponseWriter, r *http.Request) {
 	// user
 	authUser := getAuthUser(r)
-	username := filepath.Clean(r.URL.Path[len("/updates/"):])
+	var username string
+	if strings.HasSuffix(r.URL.Path, "atom.xml") {
+		username = filepath.Clean(r.URL.Path[len("/updates/") : len(r.URL.Path)-len("atom.xml")])
+		w.Header().Set("Content-Type", "application/atom+xml")
+		// build atom feed
+		files, err := getUpdatedFiles(authUser.IsAdmin, username)
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		baseURL := "//" + username + "." + c.Host
+		feed := feeds.Feed{
+			Title:  username + "'s updated files",
+			Author: &feeds.Author{Name: username},
+			Link:   &feeds.Link{Href: baseURL},
+		}
+		feed.Items = []*feeds.Item{}
+		for _, file := range files {
+			feed.Items = append(feed.Items, &feeds.Item{
+				Title:   file.Name,
+				Link:    &feeds.Link{Href: baseURL + "/" + file.Name},
+				Created: file.UpdatedTime, // actually updated. kinda funky
+			})
+		}
+		res, err := feed.ToAtom()
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		io.Copy(w, strings.NewReader(res))
+		return
+	} else {
+		username = filepath.Clean(r.URL.Path[len("/updates/"):])
+	}
 	files, err := getUpdatedFiles(authUser.IsAdmin, username)
 	if err != nil {
 		serverError(w, err)
 		return
 	}
 	data := struct {
-		Config   Config
 		AuthUser AuthUser
 		User     string
 		Files    []*File
-	}{c, authUser, username, files}
+	}{authUser, username, files}
 	err = t.ExecuteTemplate(w, "updates.html", data)
 	if err != nil {
 		serverError(w, err)
