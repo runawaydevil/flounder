@@ -16,6 +16,7 @@ func runFingerServer() {
 	log.Println("Starting finger server")
 	s := &finger.Server{
 		Handler: finger.HandlerFunc(func(ctx context.Context, w io.Writer, q *finger.Query) {
+			log.Printf("Finger request: '%s'", q.Username)
 			if q.Username == "" {
 				w.Write([]byte("You've found the flounder finger server. Welcome.\n"))
 				return
