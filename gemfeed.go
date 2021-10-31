@@ -4,7 +4,6 @@ package main
 
 import (
 	"bufio"
-	"github.com/gorilla/feeds"
 	"io/ioutil"
 	"net/url"
 	"os"
@@ -13,6 +12,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"git.sr.ht/~aw/gorilla-feeds"
 )
 
 type Gemfeed struct {
