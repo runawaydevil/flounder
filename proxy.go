@@ -48,15 +48,9 @@ func proxyGemini(w http.ResponseWriter, r *http.Request) {
 		req.Host += ":1965"
 	}
 
-	d := time.Now().Add(1 * time.Minute)
+	d := time.Now().Add(30 * time.Second)
 	ctx, cancel := context.WithDeadline(context.Background(), d)
 	defer cancel()
-	select {
-	case <-time.After(1 * time.Minute):
-		fmt.Println("overslept")
-	case <-ctx.Done():
-		fmt.Println(ctx.Err())
-	}
 
 	resp, err := client.Do(ctx, &req)
 	if err != nil {
