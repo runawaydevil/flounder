@@ -112,6 +112,7 @@ pre {
     line-height: 1.2;
     font-size: 1rem;
     overflow: auto;
+    word-wrap:normal;
 }
 
 a:hover {
