@@ -162,6 +162,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		// Unix files use just LF
 		fileText = strings.ReplaceAll(fileText, "\r\n", "\n")
 		fileBytes := []byte(fileText)
+		fileBytes = bytes.Trim(fileBytes, "\xef\xbb\xbf") // Remove BOM
 		err := checkIfValidFile(user.Username, filePath, fileBytes)
 		if err != nil {
 			log.Println(err)
