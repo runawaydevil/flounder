@@ -84,13 +84,11 @@ type File struct { // also folders
 func fileFromPath(fullPath string) File {
 	info, _ := os.Stat(fullPath)
 	creatorFolder := getCreator(fullPath)
-	isText := isTextFile(fullPath)
 	updatedTime := info.ModTime()
 	return File{
 		Name:        getLocalPath(fullPath),
 		Creator:     path.Base(creatorFolder),
 		UpdatedTime: updatedTime,
-		IsText:      isText,
 		TimeAgo:     timeago(&updatedTime),
 		Host:        c.Host,
 	}
@@ -222,6 +220,7 @@ func getMyFilesRecursive(p string, creator string) ([]File, error) {
 	for _, file := range files {
 		fullPath := path.Join(p, file.Name())
 		f := fileFromPath(fullPath)
+		f.IsText = isTextFile(fullPath)
 		if file.IsDir() {
 			f.Children, err = getMyFilesRecursive(path.Join(p, file.Name()), creator)
 		}
