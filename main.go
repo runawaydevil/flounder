@@ -44,11 +44,6 @@ func main() {
 	// load domains in memory
 	refreshDomainMap()
 
-	// Background workers
-	if c.AnalyticsDBFile != "" {
-		go dumpLogsWorker()
-	}
-
 	switch args[0] {
 	case "serve":
 		// s1.StartAsync()
@@ -73,7 +68,6 @@ func main() {
 		wg.Wait()
 	case "admin":
 		runAdminCommand()
-	case "dumplogs":
-		dumpLogs()
+
 	}
 }
