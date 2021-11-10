@@ -16,10 +16,9 @@ func runFingerServer() {
 	log.Println("Starting finger server")
 	s := &finger.Server{
 		Handler: finger.HandlerFunc(func(ctx context.Context, w io.Writer, q *finger.Query) {
-			log.Printf("Finger request: '%s'", q.Username)
+			log.Printf("finger request: %v", q)
 			if q.Username == "" {
-				w.Write([]byte("You've found the flounder finger server. Welcome.\n"))
-				return
+				q.Username = "admin" // default to admin finger page
 			}
 			userName := filepath.Clean(q.Username)
 			fullPath := path.Join(c.FilesDirectory, userName, "finger")
