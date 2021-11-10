@@ -54,6 +54,7 @@ img {
 
 .textform {
 width: 100%;
+margin: -2ch;
 resize: vertical;
 }
 
