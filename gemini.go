@@ -135,6 +135,10 @@ func runGeminiServer() {
 	hostname := strings.SplitN(c.Host, ":", 2)[0]
 	// is this necc?
 	certificates := &certificate.Store{}
+	err = certificates.Load(c.GeminiCertStore)
+	if err != nil {
+		log.Fatal(err)
+	}
 	certificates.Register("*." + hostname)
 	certificates.Register(hostname)
 	for k, _ := range domains {
