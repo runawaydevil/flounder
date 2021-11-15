@@ -185,7 +185,7 @@ func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache t
 			log.Printf("Failure accessing a path %q: %v\n", thepath, err)
 			return err // think about
 		}
-		if info.Name() == "0gitnick" || info.Name() == "szczezuja" || info.Name() == "singletona082" {
+		if info.Name() == "bl4kers" || info.Name() == "0gitnick" || info.Name() == "szczezuja" || info.Name() == "singletona082" {
 			// Lazy hack
 			return filepath.SkipDir
 		}
