@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/mitchellh/go-finger"
@@ -18,7 +19,12 @@ func runFingerServer() {
 		Handler: finger.HandlerFunc(func(ctx context.Context, w io.Writer, q *finger.Query) {
 			log.Printf("finger request: %v", q)
 			if q.Username == "" {
-				q.Username = "admin" // default to admin finger page
+				users, err := getActiveUserNames()
+				if err != nil {
+					w.Write([]byte("Error\n"))
+				}
+				w.Write([]byte(strings.Join(users, "\n")))
+				return
 			}
 			userName := filepath.Clean(q.Username)
 			fullPath := path.Join(c.FilesDirectory, userName, "finger")
