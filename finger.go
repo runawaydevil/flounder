@@ -27,7 +27,7 @@ func runFingerServer() {
 				return
 			}
 			userName := filepath.Clean(q.Username)
-			fullPath := path.Join(c.FilesDirectory, userName, "finger")
+			fullPath := path.Join(c.FilesDirectory, userName, ".plan")
 			f, err := os.Open(fullPath)
 			if err != nil {
 				w.Write([]byte("Not found\n"))
