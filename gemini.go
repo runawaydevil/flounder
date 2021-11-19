@@ -124,7 +124,13 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 func runGeminiServer() {
 	log.Println("Starting gemini server")
 	var err error
-	gt, err = template.ParseGlob(path.Join(c.TemplatesDirectory, "*.gmi"))
+	gt = template.New("main").Funcs(template.FuncMap{
+		"urlencode": func(s string) string {
+			// Only need to escape spaces to make gemini links not break
+			return strings.Replace(s, " ", "+", -1)
+		},
+	})
+	gt, err = gt.ParseGlob(path.Join(c.TemplatesDirectory, "*.gmi"))
 	if err != nil {
 		log.Fatal(err)
 	}

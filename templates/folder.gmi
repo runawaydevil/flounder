@@ -1,4 +1,4 @@
 {{$host := .Host }}
 # Index of {{ .Folder }}/
 {{ range .Files }}
-=> //{{.Creator}}.{{$host}}/{{.Name}} {{.Name}}{{ end }}
+=> //{{.Creator}}.{{$host}}/{{urlencode .Name}} {{.Name}}{{ end }}

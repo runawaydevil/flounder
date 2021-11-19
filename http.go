@@ -571,7 +571,13 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 	} else {
 		userName = filepath.Clean(strings.Split(r.Host, ".")[0]) // Clean probably unnecessary
 	}
-	p := filepath.Clean(r.URL.Path)
+	unescaped, err := url.QueryUnescape(r.URL.Path)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	p := filepath.Clean(unescaped)
+	fmt.Println(p)
 	var isDir bool
 	fullPath := path.Join(c.FilesDirectory, userName, p) // TODO rename filepath
 	stat, err := os.Stat(fullPath)

@@ -1,6 +1,6 @@
 {{$host := .Host }}
 # {{ .Title }}
 {{ range .FeedEntries }}
-=> /{{.File}} {{.DateString}} {{.Title}} {{end}}
+=> /{{urlencode .File}} {{.DateString}} {{.Title}} {{end}}
 
 => /gemlog/atom.xml Subscribe via Atom
