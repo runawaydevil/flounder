@@ -93,9 +93,7 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 		userName = filepath.Clean(strings.Split(r.URL.Host, ".")[0]) // clean probably unnecessary
 	}
 	fileName := filepath.Clean(r.URL.Path)
-	if fileName == "/" {
-		fileName = "index.gmi"
-	} else if strings.HasPrefix(fileName, "/"+HiddenFolder) {
+	if strings.HasPrefix(fileName, "/"+HiddenFolder) {
 		w.WriteHeader(gmi.StatusNotFound, "Not found")
 		return
 	}
