@@ -171,6 +171,9 @@ func checkIfValidFile(username string, filename string, fileBytes []byte) error 
 			found = true
 		}
 	}
+	if username == "alex" && ext == ".html" { // obviously a hack TODO
+		found = true
+	}
 	if !found {
 		return fmt.Errorf("Invalid file extension: %s", ext)
 	}
