@@ -30,7 +30,7 @@ func runFingerServer() {
 			fullPath := path.Join(c.FilesDirectory, userName, ".plan")
 			f, err := os.Open(fullPath)
 			if err != nil {
-				w.Write([]byte("Not found\n"))
+				w.Write([]byte("This user has not set up their finger. Check them out on gemini or the web though on flounder.online.\n"))
 				return
 			}
 			// i, err := os.Stat(fullPath)
