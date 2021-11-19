@@ -125,7 +125,7 @@ func runGeminiServer() {
 	gt = template.New("main").Funcs(template.FuncMap{
 		"urlencode": func(s string) string {
 			// Only need to escape spaces to make gemini links not break
-			return strings.Replace(s, " ", "+", -1)
+			return strings.Replace(s, " ", "%20", -1)
 		},
 	})
 	gt, err = gt.ParseGlob(path.Join(c.TemplatesDirectory, "*.gmi"))
