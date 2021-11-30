@@ -89,7 +89,7 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 	if custom != "" {
 		userName = custom
 	} else {
-		userName = cleanPath(strings.Split(r.URL.Host, ".")[0]) // clean probably unnecessary
+		userName = cleanPath(strings.Split(r.URL.Host, ".")[0])[1:] // clean probably unnecessary
 	}
 	fileName := cleanPath(r.URL.Path)
 	if strings.HasPrefix(fileName, "/"+HiddenFolder) {
@@ -113,6 +113,9 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 			io.Copy(w, strings.NewReader(atomString))
 			return
 		}
+	}
+	if fileName == "" { // mess
+		fileName = "/"
 	}
 
 	gmi.ServeFile(w, os.DirFS(path.Join(c.FilesDirectory, userName)), fileName)

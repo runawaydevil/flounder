@@ -91,7 +91,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 	authUser := getAuthUser(r)
 	var username string
 	if strings.HasSuffix(r.URL.Path, "atom.xml") {
-		username = cleanPath(r.URL.Path[len("/updates/") : len(r.URL.Path)-len("atom.xml")])
+		username = cleanPath(r.URL.Path[len("/updates/") : len(r.URL.Path)-len("atom.xml")])[1:]
 		w.Header().Set("Content-Type", "application/atom+xml")
 		// build atom feed
 		files, err := getUpdatedFiles(authUser.IsAdmin, username)
@@ -121,7 +121,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 		io.Copy(w, strings.NewReader(res))
 		return
 	} else {
-		username = cleanPath(r.URL.Path[len("/updates/"):])
+		username = cleanPath(r.URL.Path[len("/updates/"):])[1:]
 	}
 	files, err := getUpdatedFiles(authUser.IsAdmin, username)
 	if err != nil {
@@ -232,7 +232,8 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		IsGemlog bool
 		Alert    string
 		Warnings []string
-	}{fileName, string(fileBytes), c, user, c.Host, isText, isGemini(fileName), strings.HasPrefix(fileName, "gemlog"), alert, warnings}
+	}{fileName[1:], // remove starting slash
+		string(fileBytes), c, user, c.Host, isText, isGemini(fileName), strings.HasPrefix(fileName, "gemlog"), alert, warnings}
 	err = t.ExecuteTemplate(w, "edit_file.html", data)
 	if err != nil {
 		serverError(w, err)
@@ -568,7 +569,7 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 	if custom != "" {
 		userName = custom
 	} else {
-		userName = cleanPath(strings.Split(r.Host, ".")[0]) // Clean probably unnecessary
+		userName = cleanPath(strings.Split(r.Host, ".")[0])[1:] // Clean probably unnecessary
 	}
 	unescaped, err := url.QueryUnescape(r.URL.Path)
 	if err != nil {

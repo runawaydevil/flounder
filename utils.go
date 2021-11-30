@@ -147,7 +147,7 @@ func cleanPath(thepath string) string {
 	if strings.Contains(res, "..") { // sanity check
 		return ""
 	}
-	return res[1:]
+	return res
 }
 
 func dirSize(path string) (int64, error) {

@@ -103,7 +103,7 @@ And here's a guide to the text format that this site uses to create pages. These
 
 Have fun!`
 	// Redundant cleanPath call just in case.
-	username = cleanPath(username)
+	username = cleanPath(username)[1:]
 	os.Mkdir(path.Join(c.FilesDirectory, username), os.ModePerm)
 	ioutil.WriteFile(path.Join(c.FilesDirectory, username, "index.gmi"), []byte(baseIndex), 0644)
 	os.Mkdir(path.Join(c.FilesDirectory, username), os.ModePerm)
