@@ -185,7 +185,7 @@ func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache t
 			log.Printf("Failure accessing a path %q: %v\n", thepath, err)
 			return err // think about
 		}
-		if info.Name() == "bl4kers" || info.Name() == "0gitnick" || info.Name() == "szczezuja" || info.Name() == "singletona082" {
+		if info.Name() == "bl4kers" {
 			// Lazy hack
 			return filepath.SkipDir
 		}
@@ -205,6 +205,25 @@ func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache t
 	sort.Slice(result, func(i, j int) bool {
 		return result[i].UpdatedTime.After(result[j].UpdatedTime)
 	})
+	// if many in a row, truncate
+	if user == "" {
+		maxConsecutive := 5
+		newResult := []*File{}
+		var count int
+		var user string
+		for _, f := range result {
+			if user != f.Creator {
+				user = f.Creator
+				count = 1
+			}
+			if count <= maxConsecutive {
+				newResult = append(newResult, f)
+			}
+			count += 1
+		}
+		result = newResult
+	}
+
 	if len(result) > 50 {
 		result = result[:50]
 	}

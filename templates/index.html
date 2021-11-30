@@ -7,7 +7,7 @@ Welcome to {{.Config.SiteTitle}}, a <a href="/register">free</a> web interface f
 <h2>Recently updated files:</h2>
 {{ range .Files }}
 <div class="indent-wrap">
-  <a href="//{{.Creator}}.{{$.Config.Host}}" class='person-link'>
+  <a href="//{{$.Config.Host}}/updates/{{.Creator}}" class='person-link'>
    {{ .Creator }}</a>
   <em>{{.TimeAgo}}</em>
   <a href="//{{.Creator}}.{{$.Config.Host}}/{{.Name}}">
