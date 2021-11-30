@@ -6,8 +6,6 @@
 <h2>Recently updated files from <a href="//{{.User}}.{{.Config.Host}}">{{.User}}.{{.Config.Host}}</a></h2>
 {{ range .Files }}
 <div class="indent-wrap">
-  <a href="//{{.Creator}}.{{$.Config.Host}}" class='person-link'>
-   {{ .Creator }}</a>
   <em>{{.TimeAgo}}</em>
   <a href="//{{.Creator}}.{{$.Config.Host}}/{{.Name}}">
    {{ .Name}}
