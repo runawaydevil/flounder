@@ -207,19 +207,19 @@ func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache t
 	})
 	// if many in a row, truncate
 	if user == "" {
-		maxConsecutive := 3
 		newResult := []*File{}
-		var count int
-		var user string
 		for _, f := range result {
-			if user != f.Creator {
-				user = f.Creator
-				count = 1
+			var already bool
+			// slow hack
+			for _, ff := range newResult {
+				if ff.Creator == f.Creator {
+					already = true
+					break
+				}
 			}
-			if count <= maxConsecutive {
+			if !already {
 				newResult = append(newResult, f)
 			}
-			count += 1
 		}
 		result = newResult
 	}

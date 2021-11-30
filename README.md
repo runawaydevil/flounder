@@ -60,6 +60,8 @@ require manual admin approval.
 
 Use [git-send-email](https://git-scm.com/docs/git-send-email) to send a patch to my [mailing list](https://lists.sr.ht/~aw/patches):  [~aw/patches@lists.sr.ht](mailto:~aw/patches@lists.sr.ht)
 
+Note that this code base is pretty bad. Don't worry about it.
+
 ## Donate
 
 If you'd like to support Flounder development, consider making a [Donation](https://www.buymeacoffee.com/alexwennerberg)

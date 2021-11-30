@@ -4,15 +4,12 @@
 <br>
 <p>
 Welcome to {{.Config.SiteTitle}}, a <a href="/register">free</a> web interface for <a href="https://gemini.circumlunar.space/">Gemini</a> capsules. For more information and site updates, check out the <a href="//admin.{{$.Config.Host}}">admin page</a>.</p>
-<h2>Recently updated files:</h2>
+<h2>Recently updated pages:</h2>
 {{ range .Files }}
 <div class="indent-wrap">
   <a href="//{{$.Config.Host}}/updates/{{.Creator}}" class='person-link'>
    {{ .Creator }}</a>
   <em>{{.TimeAgo}}</em>
-  <a href="//{{.Creator}}.{{$.Config.Host}}/{{.Name}}">
-   {{ .Name}}
-  </a> {{ if eq .Creator $.AuthUser.Username }} (<a href="//{{$.Config.Host}}/edit/{{.Name}}">edit</a>){{ end}}
 </div>
 {{end}}
 <br>
