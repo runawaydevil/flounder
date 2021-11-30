@@ -8,7 +8,6 @@ import (
 	"log"
 	"os"
 	"path"
-	"path/filepath"
 	"strings"
 	"text/template"
 	"time"
@@ -90,9 +89,9 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 	if custom != "" {
 		userName = custom
 	} else {
-		userName = filepath.Clean(strings.Split(r.URL.Host, ".")[0]) // clean probably unnecessary
+		userName = cleanPath(strings.Split(r.URL.Host, ".")[0]) // clean probably unnecessary
 	}
-	fileName := filepath.Clean(r.URL.Path)
+	fileName := cleanPath(r.URL.Path)
 	if strings.HasPrefix(fileName, "/"+HiddenFolder) {
 		w.WriteHeader(gmi.StatusNotFound, "Not found")
 		return

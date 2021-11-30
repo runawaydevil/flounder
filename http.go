@@ -12,7 +12,6 @@ import (
 	"net/url"
 	"os"
 	"path"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -53,7 +52,7 @@ func renderError(w http.ResponseWriter, errorMsg string, statusCode int) {
 func rootHandler(w http.ResponseWriter, r *http.Request) {
 	// serve everything inside static directory
 	if r.URL.Path != "/" {
-		fileName := path.Join(c.TemplatesDirectory, "static", filepath.Clean(r.URL.Path))
+		fileName := path.Join(c.TemplatesDirectory, "static", cleanPath(r.URL.Path))
 		_, err := os.Stat(fileName)
 		if err != nil {
 			renderDefaultError(w, http.StatusNotFound)
@@ -92,7 +91,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 	authUser := getAuthUser(r)
 	var username string
 	if strings.HasSuffix(r.URL.Path, "atom.xml") {
-		username = filepath.Clean(r.URL.Path[len("/updates/") : len(r.URL.Path)-len("atom.xml")])
+		username = cleanPath(r.URL.Path[len("/updates/") : len(r.URL.Path)-len("atom.xml")])
 		w.Header().Set("Content-Type", "application/atom+xml")
 		// build atom feed
 		files, err := getUpdatedFiles(authUser.IsAdmin, username)
@@ -122,7 +121,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 		io.Copy(w, strings.NewReader(res))
 		return
 	} else {
-		username = filepath.Clean(r.URL.Path[len("/updates/"):])
+		username = cleanPath(r.URL.Path[len("/updates/"):])
 	}
 	files, err := getUpdatedFiles(authUser.IsAdmin, username)
 	if err != nil {
@@ -148,7 +147,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		renderDefaultError(w, http.StatusForbidden)
 		return
 	}
-	fileName := filepath.Clean(r.URL.Path[len("/edit/"):])
+	fileName := cleanPath(r.URL.Path[len("/edit/"):])
 	filePath := path.Join(c.FilesDirectory, user.Username, fileName)
 	isText := isTextFile(filePath)
 	alert := ""
@@ -178,7 +177,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		// create directories if dne
 		os.MkdirAll(path.Dir(filePath), os.ModePerm)
-		newName := filepath.Clean(r.Form.Get("rename"))
+		newName := cleanPath(r.Form.Get("rename"))
 		err = checkIfValidFile(user.Username, newName, fileBytes)
 		if err != nil {
 			log.Println(err)
@@ -255,7 +254,7 @@ func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 			renderError(w, "No file selected. Please go back and select a file.", http.StatusBadRequest)
 			return
 		}
-		fileName := filepath.Clean(fileHeader.Filename)
+		fileName := cleanPath(fileHeader.Filename)
 		defer file.Close()
 		dest, _ := ioutil.ReadAll(file)
 		err = checkIfValidFile(user.Username, fileName, dest)
@@ -569,14 +568,14 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 	if custom != "" {
 		userName = custom
 	} else {
-		userName = filepath.Clean(strings.Split(r.Host, ".")[0]) // Clean probably unnecessary
+		userName = cleanPath(strings.Split(r.Host, ".")[0]) // Clean probably unnecessary
 	}
 	unescaped, err := url.QueryUnescape(r.URL.Path)
 	if err != nil {
 		serverError(w, err)
 		return
 	}
-	p := filepath.Clean(unescaped)
+	p := cleanPath(unescaped)
 	fmt.Println(p)
 	var isDir bool
 	fullPath := path.Join(c.FilesDirectory, userName, p) // TODO rename filepath

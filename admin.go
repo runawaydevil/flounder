@@ -9,14 +9,14 @@ package main
 import (
 	"flag"
 	"fmt"
-	"golang.org/x/crypto/bcrypt"
-	"golang.org/x/crypto/ssh/terminal"
 	"io/ioutil"
 	"log"
 	"os"
 	"path"
-	"path/filepath"
 	"syscall"
+
+	"golang.org/x/crypto/bcrypt"
+	"golang.org/x/crypto/ssh/terminal"
 )
 
 // TODO improve cli
@@ -102,8 +102,8 @@ And here's a guide to the text format that this site uses to create pages. These
 => //admin.flounder.online/gemini_text_guide.gmi
 
 Have fun!`
-	// Redundant filepath.Clean call just in case.
-	username = filepath.Clean(username)
+	// Redundant cleanPath call just in case.
+	username = cleanPath(username)
 	os.Mkdir(path.Join(c.FilesDirectory, username), os.ModePerm)
 	ioutil.WriteFile(path.Join(c.FilesDirectory, username, "index.gmi"), []byte(baseIndex), 0644)
 	os.Mkdir(path.Join(c.FilesDirectory, username), os.ModePerm)
@@ -151,7 +151,7 @@ func deleteUser(username string) error {
 	if err != nil {
 		return err
 	}
-	username = filepath.Clean(username)
+	username = cleanPath(username)
 	err = os.RemoveAll(path.Join(c.FilesDirectory, username))
 	if err != nil {
 		// bad state

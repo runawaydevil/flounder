@@ -6,7 +6,6 @@ import (
 	"log"
 	"os"
 	"path"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -26,7 +25,7 @@ func runFingerServer() {
 				w.Write([]byte(strings.Join(users, "\n")))
 				return
 			}
-			userName := filepath.Clean(q.Username)
+			userName := cleanPath(q.Username)
 			fullPath := path.Join(c.FilesDirectory, userName, ".plan")
 			f, err := os.Open(fullPath)
 			if err != nil {

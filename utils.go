@@ -133,13 +133,21 @@ func GetIPFromRemoteAddress(remoteAddress string) string {
 // safe
 func getUserDirectory(username string) string {
 	// extra filepath.clean just to be safe
-	userFolder := path.Join(c.FilesDirectory, filepath.Clean(username))
+	userFolder := path.Join(c.FilesDirectory, cleanPath(username))
 	return userFolder
 }
 
-// ugh idk
 func safeGetFilePath(username string, filename string) string {
-	return path.Join(getUserDirectory(username), filepath.Clean(filename))
+	return path.Join(getUserDirectory(username), cleanPath(filename))
+}
+
+// Safe
+func cleanPath(thepath string) string {
+	res := filepath.FromSlash(path.Clean("/" + strings.Trim(thepath, "/")))
+	if strings.Contains(res, "..") { // sanity check
+		return ""
+	}
+	return res[1:]
 }
 
 func dirSize(path string) (int64, error) {

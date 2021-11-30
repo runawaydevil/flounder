@@ -14,7 +14,6 @@ import (
 	"net"
 	"os"
 	"path"
-	"path/filepath"
 	"runtime/debug"
 	"time"
 
@@ -29,7 +28,7 @@ type Connection struct {
 func (con *Connection) Fileread(request *sftp.Request) (io.ReaderAt, error) {
 	// check user perms -- cant read others hidden files
 	userDir := getUserDirectory(con.User) // NOTE -- not cross platform
-	fullpath := path.Join(userDir, filepath.Clean(request.Filepath))
+	fullpath := path.Join(userDir, cleanPath(request.Filepath))
 	f, err := os.OpenFile(fullpath, os.O_RDONLY, 0)
 	if err != nil {
 		return nil, err
@@ -40,7 +39,7 @@ func (con *Connection) Fileread(request *sftp.Request) (io.ReaderAt, error) {
 func (conn *Connection) Filewrite(request *sftp.Request) (io.WriterAt, error) {
 	// check user perms -- cant write others files
 	userDir := getUserDirectory(conn.User) // NOTE -- not cross platform
-	fullpath := path.Join(userDir, filepath.Clean(request.Filepath))
+	fullpath := path.Join(userDir, cleanPath(request.Filepath))
 	err := checkIfValidFile(conn.User, fullpath, []byte{})
 	if err != nil {
 		return nil, err
@@ -54,7 +53,7 @@ func (conn *Connection) Filewrite(request *sftp.Request) (io.WriterAt, error) {
 
 func (conn *Connection) Filelist(request *sftp.Request) (sftp.ListerAt, error) {
 	userDir := getUserDirectory(conn.User) // NOTE -- not cross platform
-	fullpath := path.Join(userDir, filepath.Clean(request.Filepath))
+	fullpath := path.Join(userDir, cleanPath(request.Filepath))
 	switch request.Method {
 	case "List":
 		f, err := os.Open(fullpath)
@@ -79,8 +78,8 @@ func (conn *Connection) Filelist(request *sftp.Request) (sftp.ListerAt, error) {
 func (conn *Connection) Filecmd(request *sftp.Request) error {
 	// remove, rename, setstat? find out
 	userDir := getUserDirectory(conn.User) // NOTE -- not cross platform
-	fullpath := path.Join(userDir, filepath.Clean(request.Filepath))
-	targetPath := path.Join(userDir, filepath.Clean(request.Target))
+	fullpath := path.Join(userDir, cleanPath(request.Filepath))
+	targetPath := path.Join(userDir, cleanPath(request.Target))
 	var err error
 	switch request.Method {
 	case "Remove":
