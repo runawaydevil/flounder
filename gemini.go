@@ -97,14 +97,14 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 		return
 	}
 	fullPath := path.Join(c.FilesDirectory, userName, fileName)
-	if fileName == "gemlog" { // temp hack
+	if fileName == "/gemlog" { // temp hack
 		_, err := os.Stat(path.Join(fullPath, "index.gmi"))
 		if err != nil {
 			w.WriteHeader(gmi.StatusSuccess, "text/gemini")
 			io.Copy(w, strings.NewReader(generateGemfeedPage(userName)))
 			return
 		}
-	} else if fileName == "gemlog/atom.xml" {
+	} else if fileName == "/gemlog/atom.xml" {
 		_, err := os.Stat(fullPath)
 		if err != nil {
 			w.WriteHeader(gmi.StatusSuccess, "application/atom+xml")
@@ -113,9 +113,6 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 			io.Copy(w, strings.NewReader(atomString))
 			return
 		}
-	}
-	if fileName == "" { // mess
-		fileName = "/"
 	}
 
 	gmi.ServeFile(w, os.DirFS(path.Join(c.FilesDirectory, userName)), fileName)
