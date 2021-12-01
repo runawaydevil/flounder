@@ -7,7 +7,7 @@ Welcome to {{.SiteTitle}}, a free home for Gemini capsules. {{.SiteTitle}} hosts
 => gemini://admin.{{$host}} Admin page
 
 ## Recently updated pages:
-{{range .Files}}=> gemini://{{$.Config.Host}}/updates/{{.Creator}} {{.Creator}} {{.TimeAgo}})
+{{range .Files}}=> gemini://{{.Creator}}.{{$host}}/{{.Name}} {{.Creator}}: {{.Name}} ({{.TimeAgo}})
 {{end}}
 
 ## All Users:
