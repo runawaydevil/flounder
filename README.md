@@ -64,4 +64,4 @@ Note that this code base is pretty bad. Don't worry about it.
 
 ## Donate
 
-If you'd like to support Flounder development, consider making a [Donation](https://www.buymeacoffee.com/alexwennerberg)
+If you'd like to support Flounder development, consider subscribing to my [Patreon](https://www.patreon.com/alexwennerberg)

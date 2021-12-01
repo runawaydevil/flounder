@@ -6,8 +6,8 @@ Welcome to {{.SiteTitle}}, a free home for Gemini capsules. {{.SiteTitle}} hosts
 => https://{{$host}} View on HTTPS
 => gemini://admin.{{$host}} Admin page
 
-## Recently updated files:
-{{range .Files}}=> gemini://{{.Creator}}.{{$host}}/{{.Name}} {{.Creator}}: {{.Name}} ({{.TimeAgo}})
+## Recently updated pages:
+{{range .Files}}=> gemini://{{$.Config.Host}}/updates/{{.Creator}} {{.Creator}} {{.TimeAgo}})
 {{end}}
 
 ## All Users:
