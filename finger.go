@@ -18,11 +18,20 @@ func runFingerServer() {
 		Handler: finger.HandlerFunc(func(ctx context.Context, w io.Writer, q *finger.Query) {
 			log.Printf("finger request: %v", q)
 			if q.Username == "" {
+				var hasPlan []string
 				users, err := getActiveUserNames()
+				for _, user := range users {
+					plan := path.Join(c.FilesDirectory, user, ".plan")
+					_, err := os.Stat(plan)
+					if err != nil {
+						hasPlan = append(hasPlan, user)
+					}
+				}
 				if err != nil {
 					w.Write([]byte("Error\n"))
 				}
-				w.Write([]byte(strings.Join(users, "\n")))
+				w.Write([]byte("Finger users on this server:\n============================\n\n"))
+				w.Write([]byte(strings.Join(hasPlan, "\n")))
 				return
 			}
 			userName := cleanPath(q.Username)
