@@ -23,7 +23,7 @@ func runFingerServer() {
 				for _, user := range users {
 					plan := path.Join(c.FilesDirectory, user, ".plan")
 					_, err := os.Stat(plan)
-					if err != nil {
+					if err == nil {
 						hasPlan = append(hasPlan, user)
 					}
 				}
