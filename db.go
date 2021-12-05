@@ -45,7 +45,7 @@ func checkLogin(name string, password string) (string, bool, error) {
 		}
 	}
 	if db_password != nil && !active {
-		return username, isAdmin, fmt.Errorf("Your account is not active yet. Pending admin approval %v", c)
+		return username, isAdmin, fmt.Errorf("Your account is not active yet. Pending admin approval")
 	}
 	if bcrypt.CompareHashAndPassword(db_password, []byte(password)) == nil {
 		return username, isAdmin, nil
