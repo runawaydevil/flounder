@@ -99,6 +99,8 @@ func isGemini(filename string) bool {
 	return extension == ".gmi" || extension == ".gemini"
 }
 
+const solarYearSecs = 31556926
+
 func timeago(t *time.Time) string {
 	d := time.Since(*t)
 	var metric string
@@ -112,9 +114,12 @@ func timeago(t *time.Time) string {
 	} else if d.Hours() < 24 {
 		amount = int(d.Hours())
 		metric = "hour"
-	} else {
+	} else if d.Seconds() < solarYearSecs {
 		amount = int(d.Hours()) / 24
 		metric = "day"
+	} else {
+		amount = int(d.Seconds()) / solarYearSecs
+		metric = "year"
 	}
 	if amount == 1 {
 		return fmt.Sprintf("%d %s ago", amount, metric)
