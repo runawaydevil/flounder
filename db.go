@@ -54,23 +54,6 @@ func checkLogin(name string, password string) (string, bool, error) {
 	}
 }
 
-func getAnalyticsDB() (*sql.DB, error) {
-	db, err := sql.Open("sqlite3", c.AnalyticsDBFile)
-	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS log (
-  id INTEGER PRIMARY KEY NOT NULL,
-  timestamp TEXT NOT NULL,
-  protocol TEXT NOT NULL,
-  request_ip TEXT,
-  request_user TEXT,
-  status INTEGER,
-  destination_host TEXT,
-  path TEXT,
-  method TEXT,
-  referer TEXT
-);`)
-	return db, err
-}
-
 type File struct { // also folders
 	Creator     string
 	Name        string // includes folder
