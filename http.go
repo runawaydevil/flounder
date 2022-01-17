@@ -352,6 +352,7 @@ func myAccountHandler(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				errors = append(errors, err.Error())
 			} else {
+				certificates.Register(newDomain)
 				refreshDomainMap()
 				log.Printf("Changed domain for %s from %s to %s", authUser, me.Domain, newDomain)
 			}

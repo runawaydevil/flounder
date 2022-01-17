@@ -121,6 +121,8 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 	gmi.ServeFile(w, os.DirFS(path.Join(c.FilesDirectory, userName)), fileName)
 }
 
+var certificates = certificate.Store{}
+
 func runGeminiServer() {
 	log.Println("Starting gemini server")
 	var err error
@@ -140,7 +142,6 @@ func runGeminiServer() {
 
 	hostname := strings.SplitN(c.Host, ":", 2)[0]
 	// is this necc?
-	certificates := &certificate.Store{}
 	err = certificates.Load(c.GeminiCertStore)
 	if err != nil {
 		log.Fatal(err)
