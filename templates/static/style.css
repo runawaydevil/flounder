@@ -138,7 +138,7 @@ blockquote {
 }
 
 @media (prefers-color-scheme: dark) {
-  body, main { background: #1b262c; color: white; }
+  body, main { background: #1b222c; color: white; }
   a { color: #21e6c1 }
   a:visited { color: #21e6c1 }
   input[type="text"], input[type="password"], textarea {
