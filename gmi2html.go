@@ -56,9 +56,10 @@ func textToHTML(reqUrl *url.URL, text gemini.Text) ConvertedGmiDoc {
 					u.Scheme = ""
 					urlstring = html.EscapeString(u.String())
 				} else {
-					u.Path = fmt.Sprintf("/%s%s", u.Host, u.Path)
+					// TODO make configurable
+					u.Path = fmt.Sprintf("gemini/%s%s", u.Host, u.Path)
 					u.Scheme = ""
-					u.Host = "proxy." + c.Host
+					u.Host = "portal.mozz.us"
 					urlstring = html.EscapeString(u.String())
 				}
 			}

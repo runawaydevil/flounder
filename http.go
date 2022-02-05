@@ -460,7 +460,8 @@ func logoutHandler(w http.ResponseWriter, r *http.Request) {
 
 const ok = "-0123456789abcdefghijklmnopqrstuvwxyz"
 
-var bannedUsernames = []string{"www", "proxy", "grafana"}
+// TODO improve this
+var bannedUsernames = []string{"www", "proxy", "mtg", "lists", "grafana"}
 
 func registerHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" {
@@ -876,9 +877,6 @@ func runHTTPServer() {
 
 	wrapped := handlers.CustomLoggingHandler(log.Writer(), serveMux, logFormatter)
 
-	// handle user files based on subdomain or custom domains
-	// also routes to proxy
-	serveMux.HandleFunc("proxy."+hostname+"/", proxyGemini)
 	serveMux.HandleFunc("/", userFile)
 	srv := &http.Server{
 		ReadTimeout:  5 * time.Second,
