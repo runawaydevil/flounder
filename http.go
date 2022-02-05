@@ -833,6 +833,11 @@ func checkDomainHandler(w http.ResponseWriter, r *http.Request) {
 	http.Error(w, "Not Found", 404)
 }
 
+func proxyGemini(w http.ResponseWriter, r *http.Request) {
+	errorMsg := "proxy.flounder.online has been deprecated. Consider using another gemini proxy"
+	renderError(w, errorMsg, 410)
+}
+
 func runHTTPServer() {
 	log.Printf("Running http server with hostname %s on port %d.", c.Host, c.HttpPort)
 	var err error
@@ -877,6 +882,8 @@ func runHTTPServer() {
 
 	wrapped := handlers.CustomLoggingHandler(log.Writer(), serveMux, logFormatter)
 
+	// Deprecated
+	serveMux.HandleFunc("proxy."+hostname+"/", proxyGemini)
 	serveMux.HandleFunc("/", userFile)
 	srv := &http.Server{
 		ReadTimeout:  5 * time.Second,
