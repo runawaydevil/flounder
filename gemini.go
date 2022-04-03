@@ -97,6 +97,10 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 		return
 	}
 	fullPath := path.Join(c.FilesDirectory, userName, fileName)
+	// hack
+	if c.Hack && userName == "lists" {
+		fullPath = "/www/crabmail"
+	}
 	if fileName == "/gemlog" { // temp hack
 		_, err := os.Stat(path.Join(fullPath, "index.gmi"))
 		if err != nil {

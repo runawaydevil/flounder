@@ -16,6 +16,7 @@ type Config struct {
 	HttpPort           int
 	SiteTitle          string
 	Debug              bool
+	Hack               bool // No one else uses this code. I will try to box hacks within this bool
 	SecretKey          string
 	DBFile             string
 	AnalyticsDBFile    string
