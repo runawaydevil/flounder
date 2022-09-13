@@ -145,6 +145,9 @@ blockquote {
     color: white;
     background-color: #121212;
   }
+  .button {
+    color: black;
+  }
   blockquote {
     background-color: #121212;
     border-left: .5em solid black;
