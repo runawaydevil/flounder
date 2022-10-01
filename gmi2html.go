@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"html"
 	"net/url"
+	"path/filepath"
 	"strings"
+	"mime"
 
 	"git.sr.ht/~adnano/go-gemini"
 )
@@ -67,7 +69,12 @@ func textToHTML(reqUrl *url.URL, text gemini.Text) ConvertedGmiDoc {
 			if name == "" {
 				name = urlstring
 			}
-			fmt.Fprintf(&b, "<p><a href='%s'>%s</a></p>\n", urlstring, name)
+			// embed images
+			if strings.HasPrefix(mime.TypeByExtension(filepath.Ext(u.Path)), "image") {
+				fmt.Fprintf(&b, "<p><img src='%s' alt='%s'></p>\n", urlstring, name)
+			} else {
+				fmt.Fprintf(&b, "<p><a href='%s'>%s</a></p>\n", urlstring, name)
+			}
 		case gemini.LinePreformattingToggle:
 			pre = !pre
 			if pre {

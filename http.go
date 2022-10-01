@@ -78,7 +78,8 @@ func rootHandler(w http.ResponseWriter, r *http.Request) {
 		AuthUser AuthUser
 		Files    []*File
 		Users    []string
-	}{c, user, indexFiles, allUsers}
+		IsZoe    bool	
+	}{c, user, indexFiles, allUsers, user.Username == "zoe"}
 	err = t.ExecuteTemplate(w, "index.html", data)
 	if err != nil {
 		serverError(w, err)
