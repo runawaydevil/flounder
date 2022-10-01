@@ -64,10 +64,8 @@ require manual admin approval.
 Development
 -----------
 
-Use git-send-email https://git-scm.com/docs/git-send-email
-to send a patch to my mailing list:
-
-https://lists.flounder.online/patches/
+Use [git-send-email](https://git-scm.com/docs/git-send-email)
+to send a patch to my [mailing list](https://lists.sr.ht/~aw/patches)
 
 Note that this code base is pretty bad. Don't worry about it.
 
