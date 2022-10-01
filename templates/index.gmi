@@ -10,6 +10,6 @@ Welcome to {{.SiteTitle}}, a free home for Gemini capsules. {{.SiteTitle}} hosts
 {{range .Files}}=> gemini://{{.Creator}}.{{$host}}/{{.Name}} {{.Creator}}: {{.Name}} ({{.TimeAgo}})
 {{end}}
 
-## All Users:
+## Some users:
 {{range .Users}}=> gemini://{{.}}.{{$host}}
 {{end}}
