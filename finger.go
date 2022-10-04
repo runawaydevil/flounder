@@ -19,7 +19,7 @@ func runFingerServer() {
 			log.Printf("finger request: %v", q)
 			if q.Username == "" {
 				var hasPlan []string
-				users, err := getActiveUserNames()
+				users, err := getActiveUserNames(true)
 				for _, user := range users {
 					plan := path.Join(c.FilesDirectory, user, ".plan")
 					_, err := os.Stat(plan)

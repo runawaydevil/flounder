@@ -49,6 +49,16 @@ func renderError(w http.ResponseWriter, errorMsg string, statusCode int) {
 	}
 }
 
+func allUsersHandler(w http.ResponseWriter, r *http.Request) {
+	allUsers, err := getActiveUserNames(true)
+	if err != nil {
+		serverError(w, err)
+		return
+	} else {
+		w.Write([]byte(strings.Join(allUsers, "\n")))
+	}
+}
+
 func rootHandler(w http.ResponseWriter, r *http.Request) {
 	// serve everything inside static directory
 	if r.URL.Path != "/" {
@@ -68,7 +78,7 @@ func rootHandler(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
-	allUsers, err := getActiveUserNames()
+	allUsers, err := getActiveUserNames(false)
 	if err != nil {
 		serverError(w, err)
 		return
@@ -867,6 +877,7 @@ func runHTTPServer() {
 	serveMux.HandleFunc(hostname+"/admin", adminHandler)
 	serveMux.HandleFunc(hostname+"/edit/", editFileHandler)
 	serveMux.HandleFunc(hostname+"/updates/", updatesHandler)
+	serveMux.HandleFunc(hostname+"/allusers", allUsersHandler)
 	serveMux.HandleFunc(hostname+"/upload", uploadFilesHandler)
 	serveMux.Handle(hostname+"/login", limit(http.HandlerFunc(loginHandler)))
 	serveMux.Handle(hostname+"/register", limit(http.HandlerFunc(registerHandler)))

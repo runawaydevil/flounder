@@ -58,7 +58,7 @@ func gmiIndex(w gmi.ResponseWriter, r *gmi.Request) {
 		log.Fatal(err)
 	}
 	files, err := getUpdatedFiles(false, "")
-	users, err := getActiveUserNames()
+	users, err := getActiveUserNames(false)
 	if err != nil {
 		log.Println(err)
 		w.WriteHeader(gmi.StatusTemporaryFailure, "Server Error")

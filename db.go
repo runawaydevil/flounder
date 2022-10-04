@@ -89,8 +89,15 @@ type User struct {
 	DomainEnabled bool
 }
 
-func getActiveUserNames() ([]string, error) {
-	rows, err := DB.Query(`SELECT username from user WHERE active is true order by random() limit 10`)
+// kinda hacky
+func getActiveUserNames(all bool) ([]string, error) {
+	var rows *sql.Rows
+	var err error
+	if all {
+		rows, err = DB.Query(`SELECT username from user WHERE active is true`)
+	} else {
+		rows, err = DB.Query(`SELECT username from user WHERE active is true order by random() limit 10`)
+	}
 	if err != nil {
 		return nil, err
 	}
