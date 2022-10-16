@@ -98,14 +98,14 @@ func textToHTML(reqUrl *url.URL, text gemini.Text) ConvertedGmiDoc {
 				title = text
 			} // TODO deal with repetition
 		case gemini.LineHeading2:
-			text := string(l.(gemini.LineHeading2))
-			fmt.Fprintf(&b, "<h2>%s</h2>\n", html.EscapeString(text))
+			text := html.EscapeString(string(l.(gemini.LineHeading2)))
+			fmt.Fprintf(&b, "<h2 id='%s'>%s <a href='#%s'>🔗</a></h2>\n", text, text, text)
 			if title == "" {
 				title = text
 			}
 		case gemini.LineHeading3:
-			text := string(l.(gemini.LineHeading3))
-			fmt.Fprintf(&b, "<h3>%s</h3>\n", html.EscapeString(text))
+			text := html.EscapeString(string(l.(gemini.LineHeading3)))
+			fmt.Fprintf(&b, "<h3 id='%s'>%s <a href='#%s'>🔗</a></h3>\n", text, text, text)
 			if title == "" {
 				title = text
 			}
