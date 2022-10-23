@@ -578,6 +578,12 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 // Here be dragons
 func userFile(w http.ResponseWriter, r *http.Request) {
 	var userName string
+	// stop annoying bots
+	count := strings.Count(r.Host, ".")
+	if count > 2 {
+		http.Error(w, "", 000)
+		return 
+	}
 	custom := domains[r.Host]
 	if custom != "" {
 		userName = custom
@@ -896,7 +902,9 @@ func runHTTPServer() {
 
 	// Deprecated
 	serveMux.HandleFunc("proxy."+hostname+"/", proxyGemini)
+
 	serveMux.HandleFunc("/", userFile)
+
 	srv := &http.Server{
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
