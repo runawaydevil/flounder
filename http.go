@@ -17,7 +17,6 @@ import (
 
 	gmi "git.sr.ht/~adnano/go-gemini"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
-	"github.com/gorilla/handlers"
 	"github.com/gorilla/sessions"
 	_ "github.com/mattn/go-sqlite3"
 	"golang.org/x/crypto/bcrypt"
@@ -579,11 +578,7 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 func userFile(w http.ResponseWriter, r *http.Request) {
 	var userName string
 	// stop annoying bots
-	count := strings.Count(r.Host, ".")
-	if count > 2 {
-		http.Error(w, "", 000)
-		return 
-	}
+	
 	custom := domains[r.Host]
 	if custom != "" {
 		userName = custom
@@ -596,7 +591,6 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := cleanPath(unescaped)
-	fmt.Println(p)
 	var isDir bool
 	fullPath := path.Join(c.FilesDirectory, userName, p) // TODO rename filepath
 	stat, err := os.Stat(fullPath)
@@ -846,6 +840,7 @@ func checkDomainHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if domain == c.Host || strings.HasSuffix(domain, "."+c.Host) {
 		w.Write([]byte(domain))
+		return
 	}
 	http.Error(w, "Not Found", 404)
 }
@@ -898,8 +893,6 @@ func runHTTPServer() {
 	// admin commands
 	serveMux.HandleFunc(hostname+"/admin/user/", adminUserHandler)
 
-	wrapped := handlers.CustomLoggingHandler(log.Writer(), serveMux, logFormatter)
-
 	// Deprecated
 	serveMux.HandleFunc("proxy."+hostname+"/", proxyGemini)
 
@@ -910,7 +903,7 @@ func runHTTPServer() {
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  120 * time.Second,
 		Addr:         fmt.Sprintf(":%d", c.HttpPort),
-		Handler:      wrapped,
+		Handler:      serveMux,
 	}
 	log.Fatal(srv.ListenAndServe())
 }

@@ -6,7 +6,6 @@ require (
 	git.sr.ht/~adnano/go-gemini v0.2.2
 	git.sr.ht/~aw/gorilla-feeds v1.1.3
 	github.com/BurntSushi/toml v0.3.1
-	github.com/gorilla/handlers v1.5.1
 	github.com/gorilla/sessions v1.2.1
 	github.com/kr/pretty v0.2.1 // indirect
 	github.com/mattn/go-sqlite3 v1.14.6
