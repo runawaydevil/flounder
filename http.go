@@ -838,10 +838,6 @@ func checkDomainHandler(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(domain))
 		return
 	}
-	if domain == c.Host || strings.HasSuffix(domain, "."+c.Host) {
-		w.Write([]byte(domain))
-		return
-	}
 	http.Error(w, "Not Found", 404)
 }
 
