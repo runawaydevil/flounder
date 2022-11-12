@@ -23,7 +23,7 @@ import (
 func runAdminCommand() {
 	args := flag.Args() // again?
 	if len(args) < 3 {
-		fmt.Println("Expected subcommand with parameter activate-user|delete-user|make-admin|rename-user")
+		fmt.Println("Expected subcommand with parameter set-password|activate-user|delete-user|make-admin|rename-user")
 		os.Exit(1)
 	}
 	var err error
