@@ -183,7 +183,7 @@ func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache t
 			return filepath.SkipDir
 		}
 		// make this do what it should
-		if !info.IsDir() {
+		if !info.IsDir() && !(strings.HasPrefix(info.Name(), HiddenFolder) && !admin) {
 			res := fileFromPath(thepath)
 			result = append(result, &res)
 		}
