@@ -1,6 +1,7 @@
 User-agent: *
 Disallow: /*?*
 Disallow: /*.zip$
+Disallow: /updates/*
 
 #stole from sr.ht
 
