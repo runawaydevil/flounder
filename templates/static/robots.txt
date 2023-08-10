@@ -3,6 +3,10 @@ Disallow: /*?*
 Disallow: /*.zip$
 Disallow: /updates/*
 
+# thou shalt not make a machine in the likeness of a human mind
+User-agent: ChatGPT-User
+Disallow: /
+
 #stole from sr.ht
 
 # Too aggressive, marketing/SEO
