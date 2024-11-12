@@ -8,7 +8,6 @@ package main
 
 import (
 	"fmt"
-	"log"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -18,7 +17,6 @@ func makeAdmin(username string) error {
 	if err != nil {
 		return err
 	}
-	log.Println("Made admin user", username)
 	return nil
 }
 

@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"io"
-	"log"
 	"strings"
 
 	"golang.org/x/crypto/bcrypt"
@@ -20,7 +19,7 @@ func initializeDB() {
 	var err error
 	DB, err = sql.Open("sqlite3", DBPath)
 	if err != nil {
-		log.Fatal(err)
+		panic(err)
 	}
 	createTablesIfDNE()
 	PrepareStatements(DB)
@@ -85,7 +84,7 @@ func refreshDomainMap() error {
 	domains = make(map[string]string)
 	rows, err := DB.Query(`SELECT domain, username from user WHERE domain != ""`)
 	if err != nil {
-		log.Println(err)
+		panic(err)
 		return err
 	}
 	for rows.Next() {
@@ -133,15 +132,15 @@ create table if not exists config (
 		// on first creation, create admin user with pw admin
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte("admin"), 8) // TODO handle error
 		if err != nil {
-			log.Fatal(err)
+			panic(err)
 		}
 		_, err = DB.Exec(`INSERT OR IGNORE INTO user (username, email, password_hash, admin) values ('admin', 'default@flounder.local', ?, true)`, hashedPassword)
 		activateUser(1)
 		if err != nil {
-			log.Fatal(err)
+			panic(err)
 		}
 	} else {
-		log.Fatal(err)
+		panic(err)
 	}
 }
 
@@ -156,11 +155,11 @@ func generateCookieKeyIfDNE() []byte {
 		k := make([]byte, 32)
 		_, err := io.ReadFull(rand.Reader, k)
 		if err != nil {
-			log.Fatal(err)
+			panic(err)
 		}
 		_, err = stmtUpdateConfig.Exec("cookie_key", k)
 		if err != nil {
-			log.Fatal(err)
+			panic(err)
 		}
 		return k
 	}

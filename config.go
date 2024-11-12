@@ -13,6 +13,7 @@ const HttpPort = 8081
 var OkExtensions = []string{"asdfasdf"} // TODO
 var MaxFileBytes = 12312312
 
+// TODO move
 type Config struct {
 	FilesDirectory     string
 	TemplatesDirectory string

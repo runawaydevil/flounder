@@ -7,7 +7,7 @@ import (
 	"html/template"
 	"io"
 	"io/ioutil"
-	"log"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
@@ -18,6 +18,8 @@ import (
 
 	gmi "git.sr.ht/~adnano/go-gemini"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
+	"github.com/go-chi/chi"
+	"github.com/go-chi/chi/middleware"
 	"github.com/go-chi/httplog/v2"
 	"github.com/gorilla/sessions"
 	_ "github.com/mattn/go-sqlite3"
@@ -343,7 +345,6 @@ func myAccountHandler(w http.ResponseWriter, r *http.Request) {
 			} else {
 				certificates.Register(newDomain)
 				refreshDomainMap()
-				log.Printf("Changed domain for %s from %s to %s", authUser, me.Domain, newDomain)
 			}
 		}
 		if newEmail != me.Email {
@@ -352,7 +353,6 @@ func myAccountHandler(w http.ResponseWriter, r *http.Request) {
 				// TODO better error not sql
 				errors = append(errors, err.Error())
 			} else {
-				log.Printf("Changed email for %s from %s to %s", authUser, me.Email, newEmail)
 			}
 		}
 		if newUsername != authUser {
@@ -658,7 +658,6 @@ func resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 					serverError(w, r, err)
 					return
 				}
-				log.Printf("User %s reset password", user.Username)
 				http.Redirect(w, r, "/me", http.StatusSeeOther)
 				return
 			} else {
@@ -700,7 +699,6 @@ func adminUserHandler(w http.ResponseWriter, r *http.Request) {
 			session.Values["auth_user"] = userName
 			session.Values["impersonating_user"] = user.Username
 			session.Save(r, w)
-			log.Printf("User %s impersonated %s", user.Username, userName)
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
 		} else if action == "reset-password" {
@@ -724,45 +722,57 @@ func checkDomainHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func runHTTPServer() {
-	log.Printf("Running http server")
+	log.Info("Running http server")
 	// TODO remove mux
-	serveMux := http.NewServeMux()
 
-	s := strings.SplitN(Host, ":", 2)
-	hostname := s[0]
+	logger := httplog.NewLogger("flounder", httplog.Options{
+		LogLevel:        slog.LevelDebug,
+		Concise:         true,
+		RequestHeaders:  false,
+		ResponseHeaders: false,
+	})
+	logger.Logger = log
+	r := chi.NewRouter()
+	r.Use(middleware.RequestID)
+	r.Use(middleware.RealIP)
+	r.Use(httplog.RequestLogger(logger)) // TODO look into other logger
+	r.Use(middleware.Recoverer)
+	r.Use(middleware.Timeout(60 * time.Second))
+	// This allows us to use non-POST methods in our routes
+	r.Use(ChangePostToHiddenMethod)
 
-	serveMux.HandleFunc(hostname+"/", rootHandler)
-	serveMux.HandleFunc(hostname+"/style.css", serveAsset)
-	serveMux.HandleFunc(hostname+"/robots.txt", serveAsset)
-	serveMux.HandleFunc(hostname+"/my_site", mySiteHandler)
-	serveMux.HandleFunc(hostname+"/me", myAccountHandler)
-	serveMux.HandleFunc(hostname+"/my_site/flounder-archive.zip", archiveHandler)
-	serveMux.HandleFunc(hostname+"/admin", adminHandler)
-	serveMux.HandleFunc(hostname+"/edit/", editFileHandler)
-	serveMux.HandleFunc(hostname+"/updates/", updatesHandler)
-	serveMux.HandleFunc(hostname+"/allusers", allUsersHandler)
-	serveMux.HandleFunc(hostname+"/upload", uploadFilesHandler)
-	serveMux.Handle(hostname+"/login", limit(http.HandlerFunc(loginHandler)))
-	serveMux.Handle(hostname+"/register", limit(http.HandlerFunc(registerHandler)))
-	serveMux.HandleFunc(hostname+"/logout", logoutHandler)
-	serveMux.HandleFunc(hostname+"/delete/", deleteFileHandler)
-	serveMux.HandleFunc(hostname+"/delete-account", deleteAccountHandler)
-	serveMux.HandleFunc(hostname+"/reset-password", resetPasswordHandler)
-
+	r.HandleFunc("/", rootHandler)
+	r.HandleFunc("/style.css", serveAsset)
+	r.HandleFunc("/robots.txt", serveAsset)
+	r.HandleFunc("/my_site", mySiteHandler)
+	r.HandleFunc("/me", myAccountHandler)
+	r.HandleFunc("/my_site/flounder-archive.zip", archiveHandler)
+	r.HandleFunc("/admin", adminHandler)
+	r.HandleFunc("/edit/", editFileHandler)
+	r.HandleFunc("/updates/", updatesHandler)
+	r.HandleFunc("/allusers", allUsersHandler)
+	r.HandleFunc("/upload", uploadFilesHandler)
+	r.Handle("/login", limit(http.HandlerFunc(loginHandler)))
+	r.Handle("/register", limit(http.HandlerFunc(registerHandler)))
+	r.HandleFunc("/logout", logoutHandler)
+	r.HandleFunc("/delete/", deleteFileHandler)
+	r.HandleFunc("/delete-account", deleteAccountHandler)
+	r.HandleFunc("/reset-password", resetPasswordHandler)
 	// Used by Caddy
-	serveMux.HandleFunc(hostname+"/check-domain", checkDomainHandler)
+	r.HandleFunc("/check-domain", checkDomainHandler)
 
 	// admin commands
-	serveMux.HandleFunc(hostname+"/admin/user/", adminUserHandler)
+	r.HandleFunc("/admin/user/", adminUserHandler)
 
-	serveMux.HandleFunc("/", userFile)
+	// TODO route
+	// r.HandleFunc("/", userFile)
 
 	srv := &http.Server{
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  120 * time.Second,
 		Addr:         fmt.Sprintf(":%d", HttpPort),
-		Handler:      serveMux,
+		Handler:      r,
 	}
-	log.Fatal(srv.ListenAndServe())
+	fmt.Println(srv.ListenAndServe())
 }
