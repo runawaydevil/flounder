@@ -1,8 +1,8 @@
 {{$authUser := .AuthUser.Username}}
 {{template "header" .}}
 <h1>Managing
-  <a href="//{{.AuthUser.Username}}.{{.Config.Host}}">
-    {{.AuthUser.Username}}.{{.Config.Host}}
+  <a href="//{{.AuthUser.Username}}.{{.Host}}">
+    {{.AuthUser.Username}}.{{.Host}}
   </a>
 </h1>
 {{template "nav.html" .}}

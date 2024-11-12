@@ -56,11 +56,13 @@ func unauthorized(w http.ResponseWriter, r *http.Request) {
 
 func serveHTML(w http.ResponseWriter, r *http.Request, name string, info map[string]any) {
 	l := httplog.LogEntry(r.Context())
+	info["AuthUser"] = getAuthUser(r)
 	info["Config"] = config
 	info["Version"] = SoftwareVersion
 	info["CurrentDate"] = time.Now().Format("2006-01-02")
 	// info["CSRFToken"] = GetCSRF(r) TODO
 	var title = "flounder"
+	info["SiteName"] = "flounder"
 	if info["Subtitle"] != nil {
 		title = info["Subtitle"].(string) + " - " + title
 	} else if name != "index" {
