@@ -5,88 +5,53 @@ import (
 	"database/sql"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"log"
-	"os"
-	"path"
-	"path/filepath"
-	"sort"
 	"strings"
-	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
 
 var DB *sql.DB
 
+var DBPath = "flounder.db"
+var Host = "flounder.online"
+
 func initializeDB() {
 	var err error
-	DB, err = sql.Open("sqlite3", c.DBFile)
+	DB, err = sql.Open("sqlite3", DBPath)
 	if err != nil {
 		log.Fatal(err)
 	}
 	createTablesIfDNE()
+	PrepareStatements(DB)
 }
 
 // returns nil if login OK, err otherwise
 // log in with email or username
-func checkLogin(name string, password string) (string, bool, error) {
-	row := DB.QueryRow("SELECT username, password_hash, active, admin FROM user where username = $1 OR email = $1", name)
+// TODO return struct
+func checkLogin(name string, password string) (int, string, bool, error) {
+	row := DB.QueryRow("SELECT id, username, password_hash, active, admin FROM user where username = $1 OR email = $1", name)
 	var db_password []byte
+	var userid int
 	var username string
 	var active bool
 	var isAdmin bool
-	err := row.Scan(&username, &db_password, &active, &isAdmin)
+	err := row.Scan(&userid, &username, &db_password, &active, &isAdmin)
 	if err != nil {
 		if strings.Contains(err.Error(), "no rows") {
-			return username, isAdmin, fmt.Errorf("Username or email '" + name + "' does not exist")
+			return userid, username, isAdmin, fmt.Errorf("Username or email '" + name + "' does not exist")
 		} else {
-			return username, isAdmin, err
+			return userid, username, isAdmin, err
 		}
 	}
 	if db_password != nil && !active {
-		return username, isAdmin, fmt.Errorf("Your account is not active yet. Pending admin approval")
+		return userid, username, isAdmin, fmt.Errorf("Your account is not active yet. Pending admin approval")
 	}
 	if bcrypt.CompareHashAndPassword(db_password, []byte(password)) == nil {
-		return username, isAdmin, nil
+		return userid, username, isAdmin, nil
 	} else {
-		return username, isAdmin, fmt.Errorf("Invalid password")
+		return userid, username, isAdmin, fmt.Errorf("Invalid password")
 	}
-}
-
-type File struct { // also folders
-	Creator     string
-	Name        string // includes folder
-	UpdatedTime time.Time
-	TimeAgo     string
-	IsText      bool
-	Children    []File
-	Host        string
-}
-
-func fileFromPath(fullPath string) File {
-	info, _ := os.Stat(fullPath)
-	creatorFolder := getCreator(fullPath)
-	updatedTime := info.ModTime()
-	return File{
-		Name:        getLocalPath(fullPath),
-		Creator:     path.Base(creatorFolder),
-		UpdatedTime: updatedTime,
-		TimeAgo:     timeago(&updatedTime),
-		Host:        c.Host,
-	}
-
-}
-
-type User struct {
-	Username      string
-	Email         string
-	Active        bool
-	Admin         bool
-	CreatedAt     int64 // timestamp
-	Reference     string
-	Domain        string
-	DomainEnabled bool
 }
 
 // kinda hacky
@@ -135,122 +100,35 @@ func refreshDomainMap() error {
 	return nil
 }
 
-func getUserByName(username string) (*User, error) {
-	var user User
-	row := DB.QueryRow(`SELECT username, email, active, admin, created_at, reference, domain, domain_enabled from user WHERE username = ?`, username)
-	err := row.Scan(&user.Username, &user.Email, &user.Active, &user.Admin, &user.CreatedAt, &user.Reference, &user.Domain, &user.DomainEnabled)
-	if err != nil {
-		return nil, err
-	}
-	return &user, nil
-}
-
-func getUsers() ([]User, error) {
-	rows, err := DB.Query(`SELECT username, email, active, admin, created_at, reference, domain from user ORDER BY created_at DESC`)
-	if err != nil {
-		return nil, err
-	}
-	var users []User
-	for rows.Next() {
-		var user User
-		err = rows.Scan(&user.Username, &user.Email, &user.Active, &user.Admin, &user.CreatedAt, &user.Reference, &user.Domain)
-		if err != nil {
-			return nil, err
-		}
-		users = append(users, user)
-	}
-	return users, nil
-}
-
-// admin tells you whether to show hidden files etc
-// make sure user is a clean string
-func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache this function
-	result := []*File{}
-	dir := c.FilesDirectory
-	if user != "" {
-		dir = path.Join(dir, user)
-	}
-	err := filepath.Walk(dir, func(thepath string, info os.FileInfo, err error) error {
-		if err != nil {
-			log.Printf("Failure accessing a path %q: %v\n", thepath, err)
-			return err // think about
-		}
-		if info.Name() == "bl4kers" {
-			// Lazy hack
-			return filepath.SkipDir
-		}
-		if !admin && info.IsDir() && info.Name() == HiddenFolder {
-			return filepath.SkipDir
-		}
-		// make this do what it should
-		if !info.IsDir() && !(strings.HasPrefix(info.Name(), HiddenFolder) && !admin) {
-			res := fileFromPath(thepath)
-			result = append(result, &res)
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	sort.Slice(result, func(i, j int) bool {
-		return result[i].UpdatedTime.After(result[j].UpdatedTime)
-	})
-	// if many in a row, truncate
-	if user == "" {
-		newResult := []*File{}
-		for _, f := range result {
-			var already bool
-			// slow hack
-			for _, ff := range newResult {
-				if ff.Creator == f.Creator {
-					already = true
-					break
-				}
-			}
-			if !already {
-				newResult = append(newResult, f)
-			}
-		}
-		result = newResult
-	}
-
-	if len(result) > 50 {
-		result = result[:50]
-	}
-	return result, nil
-} // todo clean up paths
-
-func getMyFilesRecursive(p string, creator string) ([]File, error) {
-	result := []File{}
-	files, err := ioutil.ReadDir(p)
-	if err != nil {
-		return nil, err
-	}
-	for _, file := range files {
-		fullPath := path.Join(p, file.Name())
-		f := fileFromPath(fullPath)
-		f.IsText = isTextFile(fullPath)
-		if file.IsDir() {
-			f.Children, err = getMyFilesRecursive(path.Join(p, file.Name()), creator)
-		}
-		result = append(result, f)
-	}
-	return result, nil
-}
-
 func createTablesIfDNE() {
-	_, err := DB.Exec(`CREATE TABLE user (
-  id INTEGER PRIMARY KEY NOT NULL,
+	_, err := DB.Exec(`
+CREATE TABLE if not exists user (
+  id INTEGER PRIMARY KEY,
   username TEXT NOT NULL UNIQUE,
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   reference TEXT NOT NULL default "",
   active boolean NOT NULL DEFAULT false,
   admin boolean NOT NULL DEFAULT false,
-  created_at INTEGER DEFAULT (strftime('%s', 'now')),
+  created_at INTEGER DEFAULT current_timestamp,
   domain TEXT NOT NULL default "",
   domain_enabled BOOLEAN NOT NULL DEFAULT false
-);`)
+);
+
+create table if not exists file (
+  id integer primary key,
+  authorid integer not null,
+  filename text not null,
+  created datetime default current_timestamp,
+  updated datetime default current_timestamp
+);
+
+create table if not exists config (
+  id integer primary key,
+  key text not null unique,
+  value text 
+);
+`)
 	if err == nil {
 		// on first creation, create admin user with pw admin
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte("admin"), 8) // TODO handle error
@@ -258,33 +136,21 @@ func createTablesIfDNE() {
 			log.Fatal(err)
 		}
 		_, err = DB.Exec(`INSERT OR IGNORE INTO user (username, email, password_hash, admin) values ('admin', 'default@flounder.local', ?, true)`, hashedPassword)
-		activateUser("admin")
+		activateUser(1)
 		if err != nil {
 			log.Fatal(err)
 		}
-	}
-
-	_, err = DB.Exec(`CREATE TABLE IF NOT EXISTS cookie_key (
-  value TEXT NOT NULL
-);`)
-	if err != nil {
+	} else {
 		log.Fatal(err)
 	}
 }
 
 // Generate a cryptographically secure key for the cookie store
 func generateCookieKeyIfDNE() []byte {
-	rows, err := DB.Query("SELECT value FROM cookie_key LIMIT 1")
-	defer rows.Close()
-	if err != nil {
-		log.Fatal(err)
-	}
-	if rows.Next() {
-		var cookie []byte
-		err := rows.Scan(&cookie)
-		if err != nil {
-			log.Fatal(err)
-		}
+	row := stmtGetConfig.QueryRow("cookie_key")
+	var cookie []byte
+	row.Scan(&cookie) // TODO err handling
+	if cookie != nil {
 		return cookie
 	} else {
 		k := make([]byte, 32)
@@ -292,10 +158,28 @@ func generateCookieKeyIfDNE() []byte {
 		if err != nil {
 			log.Fatal(err)
 		}
-		_, err = DB.Exec("insert into cookie_key values (?)", k)
+		_, err = stmtUpdateConfig.Exec("cookie_key", k)
 		if err != nil {
 			log.Fatal(err)
 		}
 		return k
 	}
+}
+
+var stmtGetConfig, stmtUpdateConfig, stmtGetRecentFiles *sql.Stmt
+
+func prepare(db *sql.DB, stmt string) *sql.Stmt {
+	s, err := db.Prepare(stmt)
+	if err != nil {
+		panic(err.Error() + stmt)
+	}
+	return s
+}
+
+func PrepareStatements(db *sql.DB) {
+	stmtGetConfig = prepare(db, "select value from config where key = ?")
+	stmtUpdateConfig = prepare(db, "insert into config(key,value) values(?1,?2) on conflict(key) do update set value = ?2")
+	stmtGetRecentFiles = prepare(db, `
+		select * from file order by updated desc limit 1000;
+`)
 }

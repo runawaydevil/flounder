@@ -3,10 +3,10 @@ package main
 import (
 	"fmt"
 	"html"
+	"mime"
 	"net/url"
 	"path/filepath"
 	"strings"
-	"mime"
 
 	"git.sr.ht/~adnano/go-gemini"
 )
@@ -54,7 +54,7 @@ func textToHTML(reqUrl *url.URL, text gemini.Text) ConvertedGmiDoc {
 				u = reqUrl.ResolveReference(u)
 			}
 			if u.Scheme == "gemini" || (reqUrl != nil && u.Scheme == "") {
-				if strings.HasSuffix(u.Host, c.Host) {
+				if strings.HasSuffix(u.Host, Host) {
 					u.Scheme = ""
 					urlstring = html.EscapeString(u.String())
 				} else {

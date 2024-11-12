@@ -8,6 +8,10 @@ import (
 
 const HiddenFolder = ".hidden"
 const GemlogFolder = "gemlog"
+const HttpPort = 8081
+
+var OkExtensions = []string{"asdfasdf"} // TODO
+var MaxFileBytes = 12312312
 
 type Config struct {
 	FilesDirectory     string
@@ -16,7 +20,6 @@ type Config struct {
 	HttpPort           int
 	SiteTitle          string
 	Debug              bool
-	Hack               bool // No one else uses this code. I will try to box hacks within this bool
 	SecretKey          string
 	DBFile             string
 	AnalyticsDBFile    string
@@ -34,6 +37,7 @@ type Config struct {
 	HostKeyPath        string
 }
 
+// TODO switch to db
 func getConfig(filename string) (Config, error) {
 	var config Config
 	// Attempt to overwrite defaults from file

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"archive/zip"
 	"bufio"
 	"fmt"
 	"io"
@@ -21,7 +20,7 @@ func getSchemedFlounderLinkLines(r io.Reader) []string {
 	for scanner.Scan() {
 		text := scanner.Text()
 		// TODO use actual parser
-		if strings.HasPrefix(text, "=>") && strings.Contains(text, "."+c.Host) && (strings.Contains(text, "gemini://") || strings.Contains(text, "https://")) {
+		if strings.HasPrefix(text, "=>") && strings.Contains(text, "."+Host) && (strings.Contains(text, "gemini://") || strings.Contains(text, "https://")) {
 			result = append(result, text)
 		}
 	}
@@ -80,20 +79,6 @@ func isTextFile(fullPath string) bool {
 	}
 	return true
 }
-
-// get the user-reltaive local path from the filespath
-// NOTE -- dont use on unsafe input ( I think )
-func getLocalPath(filesPath string) string {
-	l := len(strings.Split(c.FilesDirectory, "/"))
-	return strings.Join(strings.Split(filesPath, "/")[l+1:], "/")
-}
-
-func getCreator(filePath string) string {
-	l := len(strings.Split(c.FilesDirectory, "/"))
-	r := strings.Split(filePath, "/")[l]
-	return r
-}
-
 func isGemini(filename string) bool {
 	extension := path.Ext(filename)
 	return extension == ".gmi" || extension == ".gemini"
@@ -135,17 +120,6 @@ func GetIPFromRemoteAddress(remoteAddress string) string {
 	return remoteAddress
 }
 
-// safe
-func getUserDirectory(username string) string {
-	// extra filepath.clean just to be safe
-	userFolder := path.Join(c.FilesDirectory, cleanPath(username))
-	return userFolder
-}
-
-func safeGetFilePath(username string, filename string) string {
-	return path.Join(getUserDirectory(username), cleanPath(filename))
-}
-
 // Safe
 func cleanPath(thepath string) string {
 	res := filepath.FromSlash(path.Clean("/" + strings.Trim(thepath, "/")))
@@ -153,20 +127,6 @@ func cleanPath(thepath string) string {
 		return ""
 	}
 	return res
-}
-
-func dirSize(path string) (int64, error) {
-	var size int64
-	err := filepath.Walk(path, func(_ string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-		if !info.IsDir() {
-			size += info.Size()
-		}
-		return err
-	})
-	return size, err
 }
 
 /// Perform some checks to make sure the file is OK to upload
@@ -179,7 +139,7 @@ func checkIfValidFile(username string, filename string, fileBytes []byte) error 
 	}
 	ext := strings.ToLower(path.Ext(filename))
 	found := false
-	for _, mimetype := range c.OkExtensions {
+	for _, mimetype := range OkExtensions {
 		if ext == mimetype {
 			found = true
 		}
@@ -190,76 +150,8 @@ func checkIfValidFile(username string, filename string, fileBytes []byte) error 
 	if !found {
 		return fmt.Errorf("Invalid file extension: %s", ext)
 	}
-	if len(fileBytes) > c.MaxFileBytes {
-		return fmt.Errorf("File too large. File was %d bytes, Max file size is %d", len(fileBytes), c.MaxFileBytes)
-	}
-	userFolder := getUserDirectory(username)
-	myFiles, err := getMyFilesRecursive(userFolder, username)
-	if err != nil {
-		return err
-	}
-	if len(myFiles) >= c.MaxFilesPerUser {
-		return fmt.Errorf("You have reached the max number of files. Delete some before uploading")
-	}
-	size, err := dirSize(userFolder)
-	if err != nil || size+int64(len(fileBytes)) > c.MaxUserBytes {
-		return fmt.Errorf("You are out of storage space. Delete some files before continuing.")
+	if len(fileBytes) > MaxFileBytes {
+		return fmt.Errorf("File too large. File was %d bytes, Max file size is %d", len(fileBytes), MaxFileBytes)
 	}
 	return nil
-}
-
-func zipit(source string, target io.Writer) error {
-	archive := zip.NewWriter(target)
-
-	info, err := os.Stat(source)
-	if err != nil {
-		return nil
-	}
-
-	var baseDir string
-	if info.IsDir() {
-		baseDir = filepath.Base(source)
-	}
-
-	filepath.Walk(source, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-
-		header, err := zip.FileInfoHeader(info)
-		if err != nil {
-			return err
-		}
-
-		if baseDir != "" {
-			header.Name = filepath.Join(baseDir, strings.TrimPrefix(path, source))
-		}
-
-		if info.IsDir() {
-			header.Name += "/"
-		} else {
-			header.Method = zip.Deflate
-		}
-
-		writer, err := archive.CreateHeader(header)
-		if err != nil {
-			return err
-		}
-
-		if info.IsDir() {
-			return nil
-		}
-
-		file, err := os.Open(path)
-		if err != nil {
-			return err
-		}
-		defer file.Close()
-		_, err = io.Copy(writer, file)
-		return err
-	})
-
-	archive.Close()
-
-	return err
 }

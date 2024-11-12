@@ -18,6 +18,7 @@ Welcome to {{.Config.SiteTitle}}, a <a href="/register">free</a> web interface f
 {{ range .Users}}
 <a href="//{{$.Config.Host}}/updates/{{.}}" class='person-link'>{{.}}</a>
 {{end}}
+<a href="/">All users</a>
 <hr class="thin">
-Made with <a href="https://git.alexwennerberg.com/flounder">Flounder</a>. <a href="https://www.patreon.com/alexwennerberg">Donate!</a>
+Running <a href="https://git.sr.ht/~aw/flounder">Flounder</a> {{.SoftwareVersion}}. <a href="https://www.patreon.com/alexwennerberg">Donate!</a>
 {{template "footer" .}}

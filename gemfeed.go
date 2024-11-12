@@ -4,11 +4,7 @@ package main
 
 import (
 	"bufio"
-	"io/ioutil"
-	"net/url"
-	"os"
 	"path"
-	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -19,7 +15,7 @@ import (
 type Gemfeed struct {
 	Title   string
 	Creator string
-	Url     *url.URL
+	Url     string
 	Entries []FeedEntry
 }
 
@@ -27,14 +23,14 @@ func (gf *Gemfeed) toAtomFeed() string {
 	feed := feeds.Feed{
 		Title:  gf.Title,
 		Author: &feeds.Author{Name: gf.Creator},
-		Link:   &feeds.Link{Href: gf.Url.String()},
+		Link:   &feeds.Link{Href: gf.Url},
 	}
 	feed.Items = []*feeds.Item{}
 	for _, fe := range gf.Entries {
 		feed.Items = append(feed.Items, &feeds.Item{
 			Title:   fe.Title,
-			Link:    &feeds.Link{Href: fe.Url.String()}, // Rel=alternate?
-			Created: fe.Date,                            // Updated not created?
+			Link:    &feeds.Link{Href: fe.Url}, // Rel=alternate?
+			Created: fe.Date,                   // Updated not created?
 			Content: fe.Content,
 		})
 	}
@@ -44,7 +40,7 @@ func (gf *Gemfeed) toAtomFeed() string {
 
 type FeedEntry struct {
 	Title      string
-	Url        *url.URL
+	Url        string
 	Date       time.Time
 	DateString string
 	Feed       *Gemfeed
@@ -52,42 +48,30 @@ type FeedEntry struct {
 	Content    string
 }
 
-func urlFromPath(fullPath string) url.URL {
-	creator := getCreator(fullPath)
-	baseUrl := url.URL{}
-	baseUrl.Host = creator + "." + c.Host
-	baseUrl.Path = getLocalPath(fullPath)
-	return baseUrl
-}
-
 // Non-standard extension
 // Requires yyyy-mm-dd formatted files
-func generateFeedFromUser(user string) *Gemfeed {
-	gemlogFolderPath := path.Join(c.FilesDirectory, user, GemlogFolder)
-	// NOTE: assumes sanitized input
-	u := urlFromPath(gemlogFolderPath)
+func generateFeedFromUser(user User) (Gemfeed, error) {
 	feed := Gemfeed{
-		Title:   strings.Title(user) + "'s Gemlog",
-		Creator: user,
-		Url:     &u,
+		Title:   strings.Title(user.Username) + "'s Gemlog",
+		Creator: user.Username,
+		Url:     user.Username + "." + Host + "/gemlog",
 	}
-	err := filepath.Walk(gemlogFolderPath, func(thepath string, info os.FileInfo, err error) error {
-		base := path.Base(thepath)
+	files, err := getGemlogFiles(user.ID)
+	if err != nil {
+		return Gemfeed{}, err
+	}
+	for _, file := range files {
+		base := path.Base(file.Path)
 		if len(base) >= 10 {
 			entry := FeedEntry{}
 			date, err := time.Parse("2006-01-02", base[:10])
 			if err != nil {
-				return nil
+				return Gemfeed{}, err
 			}
 			entry.Date = date
 			entry.DateString = base[:10]
 			entry.Feed = &feed
-			f, err := os.Open(thepath)
-			if err != nil {
-				return nil
-			}
-			defer f.Close()
-			scanner := bufio.NewScanner(f)
+			scanner := bufio.NewScanner(strings.NewReader(file.Content))
 			for scanner.Scan() {
 				// skip blank lines
 				if scanner.Text() == "" {
@@ -107,24 +91,14 @@ func generateFeedFromUser(user string) *Gemfeed {
 				}
 				break
 			}
-			content, err := ioutil.ReadFile(thepath)
-			if err != nil {
-				return nil
-			}
-			entry.Content = string(content)
-			entry.File = getLocalPath(thepath)
-			u := urlFromPath(thepath)
-			entry.Url = &u
+			entry.Content = file.Content
+			entry.Url = feed.Url + file.Path
 			feed.Entries = append(feed.Entries, entry)
 		}
-		return nil
-	})
-	if err != nil {
-		return nil
 	}
 	// Reverse chronological sort
 	sort.Slice(feed.Entries, func(i, j int) bool {
 		return feed.Entries[i].Date.After(feed.Entries[j].Date)
 	})
-	return &feed
+	return feed, nil
 }
