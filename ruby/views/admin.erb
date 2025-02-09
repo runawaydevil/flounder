@@ -8,7 +8,7 @@
     <p>Reference: <%=user.reference%></p>
     <p>Domain: <%= user.domain%></p>
     <p>Created: <%= user.created_at %></p>
-  <% if not user.active %>
+  <% if !user.active %>
 <p>
 <form action="/admin/user/<%=user.username%>/activate" method="POST" class="inline">
 <input

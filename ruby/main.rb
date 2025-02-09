@@ -44,7 +44,7 @@ get '/' do
 end
 
 get '/my_site' do
-  @files = DB.fetch "select filename from files join users on file.authorid = users.id where users.id = ?", @user.id
+  @files = DB.fetch "select filename from files join users on files.authorid = users.id where users.id = ?", @user.id
   erb :mysite
 end
 
@@ -118,7 +118,10 @@ end
 get '/logout' do session.destroy; redirect to '/' end
 
 get '/edit/:file' do |path| 
-  page_content = DB.fetch "select content from files where filename = ?", path
+  file = UFile.select(filename: path)
+  # ...
+  if not file 
+  end
   erb :edit_file
 end
 

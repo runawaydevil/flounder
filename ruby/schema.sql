@@ -12,7 +12,7 @@ create table if not exists users (
   )
 ;
 
-create table if not exists ufiles (
+create table if not exists files (
   id integer primary key,
   authorid integer not null,
   filename text not null,
