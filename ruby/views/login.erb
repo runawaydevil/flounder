@@ -1,0 +1,26 @@
+<%= erb :header %>
+<form action="/login" method="post">
+  <p>
+    <label for="username" >Username or Email</label>
+    <input id="username" name="username" size="27" type="text" value="" required/>
+  </p>
+  <p>
+    <label for="password" >Password</label>
+    <input id="password" name="password" size="27" type="password" value="" required />
+  </p>
+  <% if @error %>
+    <div class="error">
+      <p><%= @error %>
+    </div>
+    <% end %>
+  <p>
+    <input
+      class="button"
+      id="submit"
+      name="submit"
+      type="submit"
+      value="Log in"
+    />
+  </p>
+</form>
+<%= erb :footer %>

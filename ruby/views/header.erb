@@ -1,0 +1,29 @@
+<html>
+<html dir="ltr" lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="tbd" />
+<link rel="stylesheet" type="text/css" href="/style.css">
+<title>Flounder</title>
+</head>
+<body>
+  <header>
+    <h1>🐟<%= @title || "Flounder" %></h1> 
+<nav>
+  <a href="/">home</a>
+  <% if @user %>
+  <a href="/my_site">my_site</a>
+  <a href="/me"><%= @user.username %></a>
+  <% if @user.username == "alex" %>
+  <a href="/admin">admin</a>
+  <% end %>
+  <a href="/logout">logout</a>
+  <% else %>
+  <a href="/login">login</a>
+  <b><a href="/register">register</a></b>
+  <% end %>
+</nav>
+  </header>
+  <hr class="thin">
+<main>
