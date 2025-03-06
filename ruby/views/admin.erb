@@ -10,7 +10,7 @@
     <p>Created: <%= user.created_at %></p>
   <% if !user.active %>
 <p>
-<form action="/admin/user/<%=user.username%>/activate" method="POST" class="inline">
+<form action="/activate-user?user=<%=user.id%>" method="POST" class="inline">
 <input
   class="button"
   type="submit"

@@ -39,8 +39,12 @@ before do
 end
 
 get '/' do
-  @users = DB.fetch "select username, max(files.updated) from files join users on files.authorid = users.id"
+  @user_files = DB.fetch "select username, max(files.updated) from files join users on files.authorid = users.id"
+  @users = User.all
   erb :index
+end
+
+get '/updates' do
 end
 
 get '/my_site' do
@@ -66,9 +70,12 @@ end
 post '/reset-password' do
 end
 
-post '/delete-account' do
+post '/delete-user' do
 end
 
+post '/activate-user' do
+  DB.execute "update user set active = true where id = ?", params["id"]
+end
 # Auth
 
 get '/register' do
@@ -118,15 +125,14 @@ end
 get '/logout' do session.destroy; redirect to '/' end
 
 get '/edit/:file' do |path| 
-  file = UFile.select(filename: path)
-  # ...
-  if not file 
-  end
+  @content = DB.fetch("select content from files where filename = ?", path).first
+  @filename = path
   erb :edit_file
 end
 
-post '/edit/:file' do |file| 
-  # get form etc
+post '/save-file/:file' do |path| 
+  DB.execute "update files set content = ? where filename = ?", params["content"], path
+  redirect to '/edit/' + path
 end
 
 get '/updates/:user' do |user|

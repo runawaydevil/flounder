@@ -11,8 +11,8 @@ Welcome to Flounder, a <a href="/register">free</a> web interface for <a href="h
 {{end}}
 <br>
 <h2>Some users:</h2>
-{{ range .Users}}
-<a href="/updates/{{.}}" class='person-link'>{{.}}</a>
-{{end}}
+<% @users.each do |user| %>
+  <a href="/updates/<%=user.username%>" class='person-link'><%=user.username%></a>
+<% end %><br>
 <a href="/">All users</a>
 <%= erb :footer %>

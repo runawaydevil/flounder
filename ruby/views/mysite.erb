@@ -1,9 +1,4 @@
 <%= erb :header %>
-<p>
-Managing
-  <a href="//<%=@user.username%>.flounder.online">
-    <%=@user.username%>.flounder.online
-  </a></p>
 For some help building your site, check out the <a href="https://admin.flounder.online/tips_and_tricks.gmi">Tips and Tricks</a> page.
 <br>
 <h3>Your files:</h3>
@@ -44,12 +39,8 @@ For some help building your site, check out the <a href="https://admin.flounder.
   }
 </script>
 <br />
-<a href="/edit/gemlog/{{.CurrentDate}}.gmi">New Gemlog Post</a>
-<br />
-<br />
 <form action="/upload" enctype="multipart/form-data" method="POST">
   <input type="file" id="myFile" name="file" multiple />
   <input type="submit" value="Upload file" class="button" />
 </form>
-<br>
 <%= erb :footer %>
