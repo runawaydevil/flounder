@@ -20,7 +20,8 @@ password_hash text not null,
 reference text not null default "",
 active boolean not null default false,
 admin boolean not null default false,
-created_at integer default current_timestamp,
+created integer default current_timestamp,
+updated integer default current_timestamp,
 domain text not null default "",
 domain_enabled boolean not null default false
 );
@@ -28,7 +29,7 @@ domain_enabled boolean not null default false
 create table if not exists file (
 id integer primary key,
 authorid integer not null,
-filename text not null,
+name text not null,
 content text,
 created datetime default current_timestamp,
 updated datetime default current_timestamp
@@ -75,10 +76,11 @@ before do
   @me["password_hash"] = "" if @me
   @flash = session[:flash]
   @version = "v0.1.1"
+  @host="flounder.local"
 end
 
 get '/' do
-  @user_files = db.execute "select username, max(file.updated) from file join user on file.authorid = user.id"
+  @user_files = db.execute "select username as author_name, max(file.updated) as updated, file.name from file join user on file.authorid = user.id"
   @users = db.execute "select username from user"
   erb :index
 end
@@ -87,7 +89,7 @@ get '/updates' do
 end
 
 get '/my_site' do
-  @files = db.execute"select filename from file join user on file.authorid = user.id where user.id = ?", @user.id
+  @files = db.execute "select name from file join user on file.authorid = user.id where user.id = ?", @me["id"]
   erb :mysite
 end
 
@@ -145,6 +147,11 @@ get '/login' do
   erb :login
 end
 
+get '/about' do
+  erb :about
+end
+
+
 post '/login' do
   username = params["username"]
   u = db.get_first_row("select id,username,password_hash from user where username = ?", username)
@@ -157,35 +164,38 @@ post '/login' do
   else
     session[:uid] = u["id"]
     redirect to '/'
+  end
+  erb :login
 end
 
 get '/logout' do session.destroy; redirect to '/' end
 
 get '/edit/:file' do |path| 
-  @content = db.get_first_row("select content from file where filename = ?", path).first
+  @content = db.get_first_row("select content from file where name = ?", path)
   @filename = path
   erb :edit_file
 end
 
 post '/save-file/:file' do |path| 
-  db.execute "update file set content = ? where filename = ?", params["content"], path
+  p = request.params
+  db.execute("insert into file(authorid, name, content) values(?,?,?)",
+             [@me["id"], p["filename"], p["content"]])
   redirect to '/edit/' + path
 end
 
-get '/updates/:user' do |user|
-  @file = db.get_first_row"select updated, filename from file where user = ?", user
-  erb :updates
+get '/u/:user' do |user|
+  @user = db.get_first_row "select id,username from user where username = ?", user
+  @user_files = db.execute "select name,updated,authorid from file join user on file.authorid = user.id where user.id = ?", @user["id"]
+  erb :user
 end
 
-# TODO
-get '/', :host_name => "test.flounder.online" do
-  path = ""
-  page_content = db.execute "select content from file where filename = ?", path
+# serve content
+get '/', :host_name => "test.flounder.local" do
+  puts request.path_info
+  page_content = db.execute "select content from file where name = ?", path
   erb :page
 end
 
-end
-end
 
 def timeago(t)
   d = Time.now.utc.to_i - t.utc.to_i
@@ -210,4 +220,5 @@ def timeago(t)
   "#{amount}#{metric}"
 end
 
+end
 Flounder.run!

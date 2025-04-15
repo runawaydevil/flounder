@@ -1,0 +1,14 @@
+<%= erb :header %>
+<p>
+<h2>User <a href="//<%= @user["username"] %>.<%= @host %>"><%= @user["username"] %>.<%= @host %></a></h2>
+<% @user_files.each do |file| %>
+<div class="indent-wrap">
+  <em><%=file["updated"]%></em>
+<a href="//{{.Creator}}.{{$.Host}}/{{.Name}}">
+  <%=file["name"]%>
+</a> <% if file["authorid"] == @me["id"] %> (<a href="//{{$.Host}}/edit/{{.Name}}">edit</a>)<% end %>
+</div>
+<% end %>
+<br>
+<a href="//{{$.Host}}/updates/{{.User}}/atom.xml" class='person-link'>Atom Feed</a>
+<%= erb :footer %>

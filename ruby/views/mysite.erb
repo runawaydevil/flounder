@@ -6,15 +6,14 @@ For some help building your site, check out the <a href="https://admin.flounder.
 <% @files.each do |file| %>
 <tr>
   <td>
-    <a href="//<%=@user.username%>/{{.Name}}">
-      {{ .Name }}
-      {{ end }} </a>
+    <a href="//<%=@me["username"]%>/<%= file["name"]%>">
+      <%=file["name"]%></a>
   </td>
   <td>
-  <a href="/edit/{{.Name}}">edit</a>
+    <a href="/edit/<%= file["name"] %>">edit</a>
   </td>
   <td>
-  <form action="/delete/{{.Name}}" method="POST" class="inline">
+  <form action="/delete-file/<%=file["name"]%>" method="POST" class="inline">
     <input
       class="button delete"
       type="submit"
@@ -22,7 +21,6 @@ For some help building your site, check out the <a href="https://admin.flounder.
       value="delete"
     />
     </form>
-  {{ end }}
   </td></tr>
 <% end %>
 </table>

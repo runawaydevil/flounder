@@ -1,18 +1,11 @@
 <%= erb :header %>
 <p>
-Welcome to Flounder, a <a href="/register">free</a> web interface for <a href="https://gemini.circumlunar.space/">Gemini</a> capsules. For more information and site updates, check out the <a href="//admin.{{$.Host}}">admin page</a> and <a href="https://lists.sr.ht/~aw/flounder">list archive</a>.</p>
-<h2>Recently updated pages:</h2>
-{{ range .Files }}
+<% @user_files.each do |file| %>
 <div class="indent-wrap">
-  <a href="/updates/{{.Creator}}" class='person-link'>
-   {{ .Creator }}</a>
-  <em>{{.TimeAgo}}</em>
+  <a href="/u/<%= file["author_name"] %>">
+    <%= file["author_name"] %>
+  </a>
+  <em><%= timeago Time.parse(file["updated"] + "UTC") %></em>
 </div>
-{{end}}
-<br>
-<h2>Some users:</h2>
-<% @users.each do |user| %>
-  <a href="/updates/<%=user["username"]%>" class='person-link'><%=user["username"]%></a>
-<% end %><br>
-<a href="/">All users</a>
+<% end %>
 <%= erb :footer %>

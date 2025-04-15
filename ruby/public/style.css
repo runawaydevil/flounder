@@ -1,16 +1,51 @@
+:root {
+  --text: #000;
+  --text-alt: #5f5f5f;
+  --link: #00c;
+  --bg: #fff;
+  --bg-alt: #eee;
+  --border: #ccc;
+}
+
+@media(prefers-color-scheme: dark) {
+  :root {
+  --text: #eee;
+  --text-alt: #ccc;
+  --link: #3af;
+  --bg: #222;
+  --bg-alt: #000;
+  --border:#555;
+  }
+}
+
 a:visited {
   color:blue
 }
 
 h1, h2, h3, h4, h5, h6{
-    margin-top:0;
-    margin-bottom:.2em;
+    margin:0;
+    font-size:1.25rem;
 }
 
-.footer {
+footer {
+  border-top: 1px solid var(--border);
   font-style: italic;
   color: grey;
   font-size: .9em;
+  margin-top: 0.5rem;
+  padding: 0.2rem;
+}
+
+header {
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.5rem;
+}
+
+
+.flexnav  {
+  display:flex; 
+  justify-content:space-between; 
+  margin-bottom: 0.5rem;
 }
 
 body {
