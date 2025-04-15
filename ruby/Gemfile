@@ -1,0 +1,12 @@
+source 'https://rubygems.org'
+
+gem 'sinatra'
+gem 'rack-attack'
+gem 'activesupport'
+gem 'sqlite3'
+gem 'bcrypt'
+gem 'erubi'
+# dev stuff
+gem 'rackup'
+gem 'puma'
+gem 'rerun'

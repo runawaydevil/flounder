@@ -1,46 +1,85 @@
 require 'sinatra'
 require 'sqlite3'
 require 'bcrypt'
-require 'sequel'
-require 'warden'
 require 'rack/session'
+require 'active_support/all'
+
 include BCrypt
 
-DB = Sequel.connect("sqlite://flounder.db")
-class User < Sequel::Model; end
-class UFile < Sequel::Model(DB[:files]); end
-
-class AuthMiddleware
-  def initialize(app) @app = app end
-  def call(env) 
-    request = Rack::Request.new(env)
-    u = User.find(id: request.session[:uid])
-    u.password_hash = "" if u
-    env[:user] = u
-    @app.call(env)
-  end
-end
-
 class Flounder < Sinatra::Base
-users = DB[:users]
+db = SQLite3::Database.new "flounder.db"
+db.results_as_hash = true
+set :server_settings, :timeout => 5
+
+db.execute_batch <<SQL 
+create table if not exists user (
+id integer primary key,
+username text not null unique,
+email text not null unique,
+password_hash text not null,
+reference text not null default "",
+active boolean not null default false,
+admin boolean not null default false,
+created_at integer default current_timestamp,
+domain text not null default "",
+domain_enabled boolean not null default false
+);
+
+create table if not exists file (
+id integer primary key,
+authorid integer not null,
+filename text not null,
+content text,
+created datetime default current_timestamp,
+updated datetime default current_timestamp
+);
+
+create table if not exists config (
+key text unique,
+value text
+);
+
+pragma journal_mode = wal;
+pragma busy_timeout = 5000;
+pragma synchronous = normal;
+pragma cache_size = 1000000000;
+pragma temp_store = memory;
+SQL
+
+db.execute("insert or ignore into config(key, value) values(?,?)", 
+                       ["session_key", (0...64).map { ('a'..'z').to_a[rand(26)] }.join])
 
 use Rack::Session::Cookie,
 # :domain => 'localhost:4567', TODO
 :path => '/',
 :expire_after => 3600*24*365,
-# TODO
-:secret => 'asdfasdfaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa123123213213123213213213aaa'
-use AuthMiddleware
+:secret => db.get_first_row("select value from config where key='session_key'")["value"]
+
+
+
+use Rack::Attack
+Rack::Attack.cache.store = ActiveSupport::Cache::MemoryStore.new
+Rack::Attack.throttle("requests by ip", limit: 10, period: 1) do |request|
+    request.ip
+end
+
+Rack::Attack.throttle("post actions by user", limit: 10, period: 60) do |request|
+  if request.post? then 
+      request.session[:uid]
+  end
+end
+
 
 before do
-  @user = env[:user]
+  @me = db.get_first_row("select * from user where id = ?", session[:uid])
+  @me["password_hash"] = "" if @me
   @flash = session[:flash]
   @version = "v0.1.1"
 end
 
 get '/' do
-  @user_files = DB.fetch "select username, max(files.updated) from files join users on files.authorid = users.id"
-  @users = User.all
+  @user_files = db.execute "select username, max(file.updated) from file join user on file.authorid = user.id"
+  @users = db.execute "select username from user"
   erb :index
 end
 
@@ -48,12 +87,12 @@ get '/updates' do
 end
 
 get '/my_site' do
-  @files = DB.fetch "select filename from files join users on files.authorid = users.id where users.id = ?", @user.id
+  @files = db.execute"select filename from file join user on file.authorid = user.id where user.id = ?", @user.id
   erb :mysite
 end
 
 get '/admin' do
-  @users = User.all
+  @users = db.execute "select * from user;"
   erb :admin
 end
 
@@ -74,12 +113,11 @@ post '/delete-user' do
 end
 
 post '/activate-user' do
-  DB.execute "update user set active = true where id = ?", params["id"]
+  db.execute "update user set active = true where id = ?", params["id"]
 end
 # Auth
 
 get '/register' do
-  @title = "Register"
   erb :register
 end
 
@@ -91,61 +129,85 @@ post '/register' do
   if p["password"] != p["password2"] then
     status 400
   else
-    users.insert(
-      username: p["username"],
-      email: p["email"],
-      password_hash: Password.create(p["password"]),
-      reference: p["reference"])
+    db.execute("insert into user(username, email, password_hash, reference)
+    values (?,?)",
+    [
+      p["username"], 
+      p["email"],
+      Password.create(p["password"]),
+      p["reference"],
+    ])
   end
   redirect to "/"
 end
 
 get '/login' do
-  @title = "Login"
   erb :login
 end
 
 post '/login' do
-  @title = "Login"
   username = params["username"]
-  u = User.find(username: username) || User.find(email: username)
+  u = db.get_first_row("select id,username,password_hash from user where username = ?", username)
   if !u then 
     @error = "User '#{username}' does not exist"
     status 400
-  elsif Password.new(u.password_hash) != params["password"] then
+  elsif Password.new(u["password_hash"]) != params["password"] then
     @error = "Invalid Password"
     status 401
   else
-    session[:uid] = u.id
+    session[:uid] = u["id"]
     redirect to '/'
-  end
-  erb :login
 end
 
 get '/logout' do session.destroy; redirect to '/' end
 
 get '/edit/:file' do |path| 
-  @content = DB.fetch("select content from files where filename = ?", path).first
+  @content = db.get_first_row("select content from file where filename = ?", path).first
   @filename = path
   erb :edit_file
 end
 
 post '/save-file/:file' do |path| 
-  DB.execute "update files set content = ? where filename = ?", params["content"], path
+  db.execute "update file set content = ? where filename = ?", params["content"], path
   redirect to '/edit/' + path
 end
 
 get '/updates/:user' do |user|
-  @files = DB.run "select updated, filename from file where user = ?", user
+  @file = db.get_first_row"select updated, filename from file where user = ?", user
   erb :updates
 end
 
+# TODO
 get '/', :host_name => "test.flounder.online" do
   path = ""
-  page_content = DB.run "select content from file where filename = ?", path
+  page_content = db.execute "select content from file where filename = ?", path
   erb :page
 end
 
+end
+end
+
+def timeago(t)
+  d = Time.now.utc.to_i - t.utc.to_i
+  solaryear = 31556926
+  amount = 0
+  if d < 60
+    amount = d
+    metric = "s"
+  elsif d < 3600
+    amount = (d / 60)
+    metric = "m"
+  elsif d < 86400
+    amount = (d / 3600)
+    metric = "h"
+  elsif d < solaryear 
+    amount = (d / 86400)
+    metric = "d"
+  else
+    amount = (d / solaryear)
+    metric = "y"
+  end
+  "#{amount}#{metric}"
 end
 
 Flounder.run!
