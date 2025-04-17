@@ -1,11 +1,10 @@
 <%= erb :header %>
-<p>
+<h2>Recently Updated:</h2>
 <% @user_files.each do |file| %>
 <div class="indent-wrap">
   <a href="/u/<%= file["author_name"] %>">
-    <%= file["author_name"] %>
-  </a>
-  <em><%= timeago Time.parse(file["updated"] + "UTC") %></em>
+    <%= file["author_name"] %></a> 
+  <em><%= timeago file["updated"] %></em>
 </div>
 <% end %>
 <%= erb :footer %>

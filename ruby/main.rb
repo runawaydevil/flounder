@@ -73,7 +73,11 @@ end
 
 before do
   @me = db.get_first_row("select * from user where id = ?", session[:uid])
-  @me["password_hash"] = "" if @me
+  if @me then
+    @me["password_hash"] = "" 
+  else 
+    @me = {} 
+  end
   @flash = session[:flash]
   @version = "v0.1.1"
   @host="flounder.local"
@@ -89,7 +93,7 @@ get '/updates' do
 end
 
 get '/my_site' do
-  @files = db.execute "select name from file join user on file.authorid = user.id where user.id = ?", @me["id"]
+  @files = db.execute "select name,file.id from file join user on file.authorid = user.id where file.authorid = ?", @me["id"]
   erb :mysite
 end
 
@@ -171,20 +175,37 @@ end
 get '/logout' do session.destroy; redirect to '/' end
 
 get '/edit/:file' do |path| 
-  @content = db.get_first_row("select content from file where name = ?", path)
-  @filename = path
+  @file = db.get_first_row("select name,content,id from file where name = ? and authorid = ?", [path, @me["id"]])
+  if not @file then
+    @file = {
+      "name" => path,
+      "content" => "my text here",
+    }
+  end
   erb :edit_file
 end
 
-post '/save-file/:file' do |path| 
+post '/new-file' do 
   p = request.params
   db.execute("insert into file(authorid, name, content) values(?,?,?)",
              [@me["id"], p["filename"], p["content"]])
-  redirect to '/edit/' + path
+  redirect to '/edit/' + p["filename"]
+end
+
+post '/file/:id/delete' do |fileid|
+  db.execute("delete from file where id = ?", fileid)
+  redirect to '/my_site'
+end
+
+post '/file/:id/update' do |fileid|
+  p = request.params
+  db.execute("update file set name = ?, content = ? where id = ?", 
+             [p["filename"], p["content"], fileid])
+  redirect to '/edit/' + p["filename"]
 end
 
 get '/u/:user' do |user|
-  @user = db.get_first_row "select id,username from user where username = ?", user
+  @user = db.get_first_row "select id,username,created_at from user where username = ?", user
   @user_files = db.execute "select name,updated,authorid from file join user on file.authorid = user.id where user.id = ?", @user["id"]
   erb :user
 end
@@ -197,8 +218,8 @@ get '/', :host_name => "test.flounder.local" do
 end
 
 
-def timeago(t)
-  d = Time.now.utc.to_i - t.utc.to_i
+def timeago(s)
+  d = Time.now.utc.to_i - Time.parse(s + "UTC").utc.to_i
   solaryear = 31556926
   amount = 0
   if d < 60

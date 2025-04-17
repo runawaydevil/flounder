@@ -13,7 +13,7 @@
     <h1><a href="/">🐟</a><%= "flounder" %></h1> 
   <div>
   <a href="/about">about</a>
-  <% if @me %>
+  <% if @me != {} %>
   <a href="/my_site">my_site</a>
   <a href="/me"><%= @me["username"] %></a>
   <% if @me["username"] == "alex" %>

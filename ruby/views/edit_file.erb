@@ -1,14 +1,19 @@
 <%= erb :header %>
-<b>Editing <a href="//<%= @me["username"] %>.flounder.online/<%= @filename %>"><%= @filename %></a></b>
-<form id="edit-form" action="/save-file/<%= @filename %>" method="POST">
+<b>Editing <a href="//<%= @me["username"] %>.flounder.online/<%= @file["name"]%>"><%= @file["name"]%></a></b>
+<% if @file["id"] %> 
+  <form id="edit-form" action="/file/<%=@file["id"]%>/update" method="POST">
+<% else %>
+<form id="edit-form" action="/new-file" method="POST">
+<% end %>
+  <input type="hidden" value="<%=@file["id"]%>" id="fileid" name="fileid">
  <label for="filename">Name:</label>
- <input type="text" value="<%=@filename%>" id="filename" name="filename">
-   <% if File.extname(@filename) %>
+ <input type="text" value="<%=@file["name"]%>" id="filename" name="filename">
+ <% if File.extname(@file["name"]) %>
       <p>
    <em>For help with the Gemini markup format, see the <a href="https://admin.flounder.online/gemini_text_guide.gmi">Gemtext Guide</a></em>
       </p>
     <% end %>
-  <textarea rows="24" name="file_text" id="editor"><%= @content %></textarea>
+    <textarea rows="24" name="content" id="editor"><%= @file["content"]%></textarea>
   <br>
   <input type="submit" value="Save file" class="button">
   <a href="/my_site">Back</a>

@@ -1,9 +1,11 @@
 <%= erb :header %>
 <p>
 <h2>User <a href="//<%= @user["username"] %>.<%= @host %>"><%= @user["username"] %>.<%= @host %></a></h2>
+<p>Joined flounder at <%=@user["created_at"]%></p>
+<h2>Recently updated:</h2>
 <% @user_files.each do |file| %>
 <div class="indent-wrap">
-  <em><%=file["updated"]%></em>
+  <em><%=timeago file["updated"]%></em>
 <a href="//{{.Creator}}.{{$.Host}}/{{.Name}}">
   <%=file["name"]%>
 </a> <% if file["authorid"] == @me["id"] %> (<a href="//{{$.Host}}/edit/{{.Name}}">edit</a>)<% end %>
