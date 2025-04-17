@@ -10,6 +10,11 @@ class Flounder < Sinatra::Base
 db = SQLite3::Database.new "flounder.db"
 db.results_as_hash = true
 set :server_settings, :timeout => 5
+start_time = Time.now
+db.trace do |sql|
+    puts "Executing SQL: #{sql}"
+end
+host = "localhost:4567"
 
 db.execute_batch <<SQL 
 create table if not exists user (
@@ -80,7 +85,22 @@ before do
   end
   @flash = session[:flash]
   @version = "v0.1.1"
-  @host="flounder.local"
+  @start_time = start_time
+  @host=host
+  puts request.host
+end
+
+# serve content
+# TODO regex
+get '*', :host_name => /test.localhost/ do
+  path = request.path_info.delete_prefix("/").strip()
+  # TODO strip path
+  if path == "/" then
+    path = "/index.gmi"
+  end
+  puts path === "nedwfile.gmi"
+  @content = db.get_first_row("select content from file where name = ? and authorid = ?", [path.to_s, 1])
+  erb :page
 end
 
 get '/' do
@@ -152,6 +172,8 @@ get '/login' do
 end
 
 get '/about' do
+  @user_count = db.get_first_value("select count(1) as ct from user")
+  @file_count= db.get_first_value("select count(1)as ct from file")
   erb :about
 end
 
@@ -208,15 +230,8 @@ end
 
 get '/u/:user' do |user|
   @user = db.get_first_row "select id,username,created_at from user where username = ?", user
-  @user_files = db.execute "select name,updated,authorid from file join user on file.authorid = user.id where user.id = ?", @user["id"]
+  @user_files = db.execute "select name,updated,authorid, user.username as author from file join user on file.authorid = user.id where user.id = ?", @user["id"]
   erb :user
-end
-
-# serve content
-get '/', :host_name => "test.flounder.local" do
-  puts request.path_info
-  page_content = db.execute "select content from file where name = ?", path
-  erb :page
 end
 
 

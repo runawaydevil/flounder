@@ -6,9 +6,9 @@
 <% @user_files.each do |file| %>
 <div class="indent-wrap">
   <em><%=timeago file["updated"]%></em>
-<a href="//{{.Creator}}.{{$.Host}}/{{.Name}}">
+  <a href="//<%= file["author"]%>.<%= @host %>/<%= file["name"]%>">
   <%=file["name"]%>
-</a> <% if file["authorid"] == @me["id"] %> (<a href="//{{$.Host}}/edit/{{.Name}}">edit</a>)<% end %>
+</a> <% if file["authorid"] == @me["id"] %> (<a href="/edit/<%=file["name"]%>">edit</a>)<% end %>
 </div>
 <% end %>
 <br>

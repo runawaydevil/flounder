@@ -1,4 +1,6 @@
 <%= erb :header %>
-Welcome to Flounder, a <a href="/register">free</a> web interface for <a href="https://gemini.circumlunar.space/">Gemini</a> capsules. For more information and site updates, check out the <a href="//admin.<%=@host%>">admin page</a> and <a href="https://lists.sr.ht/~aw/flounder">list archive</a>.</p>
-<br>
+<p>Welcome to Flounder, a <a href="/register">free</a> web interface for <a href="https://gemini.circumlunar.space/">Gemini</a> capsules. For more information and site updates, check out the <a href="//admin.<%=@host%>">admin page</a> and <a href="https://lists.sr.ht/~aw/flounder">list archive</a>.</p>
+<p>Flounder was created in 2015 by <a href="//alex.flounder.online">alex</a>. Please send any bug reports or feature requests to the mailing list or to him directly.</p> 
+<p><%= @user_count %> <a href="/all-users">users</a> have created <%= @file_count %> files.</p>
+Last restart: <%= @start_time %>
 <%= erb :footer %>
