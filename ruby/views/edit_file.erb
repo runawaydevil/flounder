@@ -14,8 +14,9 @@
       </p>
     <% end %>
     <textarea rows="24" name="content" id="editor"><%= @file["content"]%></textarea>
-  <br>
+    <br>
   <input type="submit" value="Save file" class="button">
   <a href="/my_site">Back</a>
 </form> 
+    <%= @flash %>
 <%= erb :footer%>

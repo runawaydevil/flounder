@@ -11,6 +11,7 @@
    {{ end }}
    {{ if .IsGemlog }}
    <p>
+   <input type="hidden" value="<%= %>" id="rename" name="rename">
    <em>For information about writing a Gemlog, see <a href="https://admin.flounder.online/gemfeed.gmi">Gemini Logs and Feeds</a></em>
    </p>
    {{ end }}

@@ -189,6 +189,7 @@ post '/new-file' do
   p = request.params
   db.execute("insert into file(authorid, name, content) values(?,?,?)",
              [@me["id"], p["filename"], p["content"]])
+  session[:flash] = "saved"
   redirect to '/edit/' + p["filename"]
 end
 
@@ -201,6 +202,7 @@ post '/file/:id/update' do |fileid|
   p = request.params
   db.execute("update file set name = ?, content = ? where id = ?", 
              [p["filename"], p["content"], fileid])
+  session[:flash] = "saved"
   redirect to '/edit/' + p["filename"]
 end
 
