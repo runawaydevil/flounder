@@ -3,6 +3,7 @@ require 'sqlite3'
 require 'bcrypt'
 require 'rack/session'
 require 'active_support/all'
+require './gemtext'
 
 include BCrypt
 
@@ -104,8 +105,7 @@ get '*', :host_name => /test.localhost/ do
   if path == "/" then
     path = "/index.gmi"
   end
-  puts path === "nedwfile.gmi"
-  @content = db.get_first_row("select content from file where name = ? and authorid = ?", [path.to_s, 1])
+  @content = db.get_first_value("select content from file where name = ? and authorid = ?", [path.to_s.encode("UTF-8"), 1])
   erb :page
 end
 

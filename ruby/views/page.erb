@@ -1,1 +1,28 @@
-<%= @content %>
+<html>
+<html dir="ltr" lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="tbd" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐟</text></svg>">
+<link rel="stylesheet" type="text/css" href="/style.css">
+<title>flounder</title>
+<body>
+  <main>
+    <%= gemtext_to_html @content %>
+  </main>
+  <footer>
+<details>
+  <summary>Proxy</summary>
+  Proxied from the <a href="?raw=1">original</a> at <a href="{{safeGeminiURL .GeminiURI.String}}">{{.GeminiURI.String}}</a>  
+  <br>
+  <a href="https://admin.flounder.online/gemini.gmi">About Gemini</a><br>
+<a href="https://{{.Host}}">Hosted on {{.SiteName}}</a></div> 
+</details>
+</main>
+</body>
+</html>
+  </footer>
+</body>
+
+

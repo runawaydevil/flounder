@@ -1,5 +1,6 @@
-CSRF protection -- double check works in prod
-Password Reset
+fix bug with subdomains
+user page -- change uname and email and custom domain
+Password Reset page
 Custom domains
 File Upload
-fix bug with subdomains
+CSRF protection -- double check works in prod

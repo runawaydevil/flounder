@@ -1,5 +1,5 @@
 <%= erb :header %>
-<b>Editing <a href="//<%= @me["username"] %>.flounder.online/<%= @file["name"]%>"><%= @file["name"]%></a></b>
+<b>Editing <a href="//<%= @me["username"] + '.' + @host %>/<%= @file["name"]%>"><%= @file["name"]%></a></b>
 <% if @file["id"] %> 
   <form id="edit-form" action="/file/<%=@file["id"]%>/update" method="POST">
 <% else %>
