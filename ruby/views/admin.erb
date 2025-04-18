@@ -11,6 +11,7 @@
   <% if !user.active %>
 <p>
 <form action="/activate-user?user=<%=user.id%>" method="POST" class="inline">
+  <%= csrf_tag %>
 <input
   class="button"
   type="submit"

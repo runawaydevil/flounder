@@ -5,6 +5,7 @@
 <% else %>
 <form id="edit-form" action="/new-file" method="POST">
 <% end %>
+  <%= csrf_tag %>
   <input type="hidden" value="<%=@file["id"]%>" id="fileid" name="fileid">
  <label for="filename">Name:</label>
  <input type="text" value="<%=@file["name"]%>" id="filename" name="filename">

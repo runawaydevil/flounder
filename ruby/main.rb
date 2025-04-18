@@ -90,6 +90,12 @@ before do
   puts request.host
 end
 
+helpers do
+  def csrf_tag
+    "<input type='hidden' name='authenticity_token' value='#{session[:csrf]}' />"
+  end
+end
+
 # serve content
 # TODO regex
 get '*', :host_name => /test.localhost/ do
@@ -237,6 +243,12 @@ end
 get '/all-users' do
   @users = db.execute "select username from user"
   erb :all_users
+end
+
+get '/search' do
+  @q = request.params["q"]
+  @files = db.execute "select name,updated,authorid, user.username as author from file join user on file.authorid = user.id where content like '%'||?||'%' order by updated desc", @q
+  erb :search
 end
 
 def timeago(s)

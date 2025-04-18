@@ -1,5 +1,6 @@
-CSRF protection
-Search functionality
+CSRF protection -- double check works in prod
+File Upload
 Password Reset
 Custom domains
 fish ico
+fix bug with subdomains

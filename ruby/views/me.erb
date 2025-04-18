@@ -1,5 +1,6 @@
 <%= erb :header %>
 <form action="/me" method="post">
+  <%= csrf_tag %>
   <div>
     <label for="username">Username</label><br>
     <em >Note: renaming your account will cause links to your pages to break</em>
