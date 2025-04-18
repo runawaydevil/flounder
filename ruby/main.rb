@@ -234,6 +234,10 @@ get '/u/:user' do |user|
   erb :user
 end
 
+get '/all-users' do
+  @users = db.execute "select username from user"
+  erb :all_users
+end
 
 def timeago(s)
   d = Time.now.utc.to_i - Time.parse(s + "UTC").utc.to_i

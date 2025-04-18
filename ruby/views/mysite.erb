@@ -6,7 +6,7 @@ For some help building your site, check out the <a href="https://admin.flounder.
   <% @files.each do |file| %>
 <tr>
   <td>
-    <a href="//<%=@me["username"]%>/<%= file["name"]%>">
+    <a href="//<%=@me["username"] + '.' + @host%>/<%= file["name"]%>">
       <%=file["name"]%></a>
   </td>
   <td>
