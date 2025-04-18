@@ -1,6 +1,10 @@
-fix bug with subdomains
 user page -- change uname and email and custom domain
+Start writing Gemini stuff
 Password Reset page
-Custom domains
+Custom domains working
+filenames with subdirectories need to work
 File Upload
+Admin page
+Generate folder page when nothing is present (gemini and regular)
+get the packaging stuff working
 CSRF protection -- double check works in prod

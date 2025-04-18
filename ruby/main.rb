@@ -4,6 +4,7 @@ require 'bcrypt'
 require 'rack/session'
 require 'active_support/all'
 require './gemtext'
+require './gemini'
 
 include BCrypt
 
@@ -275,4 +276,6 @@ def timeago(s)
 end
 
 end
-Flounder.run!
+
+Thread.new do Flounder.run! end
+Thread.new do FlounderGmi.run! end

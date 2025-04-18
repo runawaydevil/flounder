@@ -32,6 +32,7 @@ GEM
     ffi (1.17.1-x86_64-darwin)
     ffi (1.17.1-x86_64-linux-gnu)
     ffi (1.17.1-x86_64-linux-musl)
+    gack (0.0.3)
     i18n (1.14.7)
       concurrent-ruby (~> 1.0)
     listen (3.9.0)
@@ -101,6 +102,7 @@ DEPENDENCIES
   activesupport
   bcrypt
   erubi
+  gack
   puma
   rack-attack
   rackup
