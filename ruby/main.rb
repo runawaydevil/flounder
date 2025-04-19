@@ -147,9 +147,11 @@ get '/archive' do
 end
 
 get '/reset-password' do
+  erb :reset_password
 end
 
 post '/reset-password' do
+  redirect to '/me'
 end
 
 post '/delete-user' do
