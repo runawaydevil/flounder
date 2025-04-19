@@ -1,5 +1,5 @@
 <%= erb :header %>
-<form action="/me" method="post">
+<form action="/me" method="POST">
   <%= csrf_tag %>
   <div>
     <label for="username">Username</label><br>
@@ -23,7 +23,6 @@
     <input id="domain" name="domain" size="32" type="text" value="<%=@me["domain"]%>"/> 
     </details>
   </div>
-  <div class="error">{{ range .Errors}}{{.}}<br>{{end}} </div>
   <div>
     <input
       class="button"

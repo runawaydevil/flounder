@@ -1,6 +1,6 @@
 <%= erb :header %>
 <h2>All users:</h2>
 <% @users.each do |user| %>
-  <a href="/u/<%=user["username"]%>"><%=user["username"]%> 
+  <a href="/u/<%=user["username"]%>"><%=user["username"]%></a> 
 <% end %>
 <%= erb :footer%>

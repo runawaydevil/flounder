@@ -29,8 +29,7 @@ active boolean not null default false,
 admin boolean not null default false,
 created integer default current_timestamp,
 updated integer default current_timestamp,
-domain text not null default "",
-domain_enabled boolean not null default false
+domain text not null default ""
 );
 
 create table if not exists file (
@@ -111,7 +110,11 @@ get '*', :host_name => /test.localhost/ do
 end
 
 get '/' do
-  @user_files = db.execute "select username as author_name, max(file.updated) as updated, file.name from file join user on file.authorid = user.id"
+  @user_files = db.execute "select username as author_name, max(file.updated) as updated, file.name from file left join user on file.authorid = user.id"
+  # hack
+  if not @user_files[0]["updated"] then
+    @user_files = []
+  end
   @users = db.execute "select username from user"
   erb :index
 end
@@ -131,6 +134,13 @@ end
 
 get '/me' do
   erb :me
+end
+
+post '/me' do
+  p = request.params
+  db.execute("update user set username = ?, email = ?, domain = ? where id = ?", 
+             [p["username"], p["email"], p["domain"], @me["id"]])
+  redirect to '/me'
 end
 
 get '/archive' do
@@ -162,14 +172,15 @@ post '/register' do
   if p["password"] != p["password2"] then
     status 400
   else
-    db.execute("insert into user(username, email, password_hash, reference)
-    values (?,?)",
+    id = db.get_first_value("insert into user(username, email, password_hash, reference)
+    values (?,?,?,?) returning id",
     [
       p["username"], 
       p["email"],
       Password.create(p["password"]),
       p["reference"],
     ])
+    session[:uid] = id
   end
   redirect to "/"
 end
@@ -277,5 +288,5 @@ end
 
 end
 
-Thread.new do Flounder.run! end
-Thread.new do FlounderGmi.run! end
+# Thread.new do Flounder.run! end
+# Thread.new do FlounderGmi.run! end
