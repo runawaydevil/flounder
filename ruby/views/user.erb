@@ -7,10 +7,8 @@
 <div class="indent-wrap">
   <em><%=timeago file["updated"]%></em>
   <a href="//<%= file["author"]%>.<%= @host %>/<%= file["name"]%>">
-  <%=file["name"]%>
-</a> <% if file["authorid"] == @me["id"] %> (<a href="/edit/<%=file["name"]%>">edit</a>)<% end %>
+  <%=file["name"]%></a> <% if file["authorid"] == @me["id"] %> (<a href="/edit/<%=file["name"]%>">edit</a>)<% end %>
 </div>
 <% end %>
 <br>
-<a href="//{{$.Host}}/updates/{{.User}}/atom.xml" class='person-link'>Atom Feed</a>
 <%= erb :footer %>

@@ -1,20 +1,23 @@
-require 'sinatra'
+require 'sinatra/base'
 require 'sqlite3'
 require 'bcrypt'
 require 'rack/session'
+require 'rack/attack'
 require 'active_support/all'
 require './gemtext'
 require './gemini'
 
 include BCrypt
 
-class Flounder < Sinatra::Base
+flounder = Sinatra.new {
 db = SQLite3::Database.new "flounder.db"
 db.results_as_hash = true
 set :server_settings, :timeout => 5
 start_time = Time.now
-db.trace do |sql|
-    puts "Executing SQL: #{sql}"
+if settings.development? then
+  db.trace do |sql|
+      puts "Executing SQL: #{sql}"
+  end
 end
 host = "localhost:4567"
 
@@ -38,6 +41,11 @@ name text not null,
 content text,
 created datetime default current_timestamp,
 updated datetime default current_timestamp
+);
+
+create table if not exists invite (
+key text not null,
+created datetime default current_timestamp
 );
 
 create table if not exists config (
@@ -181,7 +189,8 @@ post '/register' do
   # Valid username TODO
   # Valid password TODO
   # inactive by default
-  active = p["username"] == "alex" ? 1 : 0
+  key = db.get_first_value("delete from invite where key = ? returning key", p["key"]) == 1
+  active = key || p["username"] == "alex" ? 1 : 0
   if p["password"] != p["password2"] then
     status 400
   else
@@ -230,7 +239,7 @@ end
 
 get '/logout' do session.destroy; redirect to '/' end
 
-get '/edit/:file' do |path| 
+get '/edit/*' do |path| 
   @file = db.get_first_row("select name,content,id from file where name = ? and authorid = ?", [path, @me["id"]])
   if not @file then
     @file = {
@@ -263,8 +272,8 @@ post '/file/:id/update' do |fileid|
 end
 
 get '/u/:user' do |user|
-  @user = db.get_first_row "select id,username,created_at from user where username = ?", user
-  @user_files = db.execute "select name,updated,authorid, user.username as author from file join user on file.authorid = user.id where user.id = ?", @user["id"]
+  @user = db.get_first_row "select id,username,user.created from user where username = ?", user
+  @user_files = db.execute "select name,file.updated,authorid, user.username as author from file join user on file.authorid = user.id where user.id = ?", @user["id"]
   erb :user
 end
 
@@ -301,8 +310,7 @@ def timeago(s)
   end
   "#{amount}#{metric}"
 end
+}
 
-end
-
-# Thread.new do Flounder.run! end
-# Thread.new do FlounderGmi.run! end
+Thread.new do FlounderGmi.run! end
+flounder.run!
