@@ -3,6 +3,8 @@
 
 A small web gemini/http service
 
+this is open source but isn't really set up for anyone except me. if you want to host your own instance, dm me
+
 Donate
 ------
 

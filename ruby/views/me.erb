@@ -34,17 +34,4 @@
   </div>
 </form>
 <a href="/reset-password">Reset password</a>
-<details>
-  <summary>Delete Account</summary>
-  <form action="/delete-account" method="POST">
-<label for="validate-delete">Type in your username to delete your account:</label>
-<input id="validate-delete" name="validate-delete" size="32" type="text" value="" />
-<input
-  class="button delete"
-  type="submit"
-  value="Delete account"
-  onclick="return confirm('Are you SURE you want to delete your account and all your files?');"
-/>
-</form>
-</details>
 <%= erb :footer %>

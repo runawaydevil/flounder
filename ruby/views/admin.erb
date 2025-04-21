@@ -1,17 +1,17 @@
 <%= erb :header %>
+<h1>Admin</h1>
 <% @users.each do |user| %>
 <details>
-  <summary><b><%= user.username %></b> <% if !user.active %><em>(inactive)</em><%end%></summary>
+  <summary><b><%= user["username"]%></b><% if not user["active"] %><em>(inactive)</em><%end%></summary>
   <div class="user-admin-details">
-    <p>Home: <a href="//<%=user.username%>.flounder.online"><%=user.username%></a>  </p>
-    <p>Email: <a href=mailto:<%=user.email%>><%=user.email%></a></p>
-    <p>Reference: <%=user.reference%></p>
-    <p>Domain: <%= user.domain%></p>
-    <p>Created: <%= user.created_at %></p>
-  <% if !user.active %>
+    Home: <a href="<%= user["username"] + @host%>"><%= user["username"] %></a><br>
+    Email: <a href=mailto:<%=user["email"]%>><%=user["email"]%></a><br>
+    Reference: <%= user["reference"]%><br>
+    Domain: <%=user["domain"]%><br>
+    Created: <%=user["created"]%><br>
+    <% if user["active"] != 1 %>
 <p>
-<form action="/activate-user?user=<%=user.id%>" method="POST" class="inline">
-  <%= csrf_tag %>
+<form action="/admin/activate-user?id=<%=user["id"]%>" method="POST" class="inline">
 <input
   class="button"
   type="submit"
@@ -19,7 +19,25 @@
 />
 </form>
 <% end %>
-</div>
+<form action="/admin/delete-user?id=<%=user["id"]%>" method="POST" class="inline">
+<input
+  class="button"
+  type="submit"
+  value="delete"
+  onclick="return confirm('Are you sure?');"
+/>
+</form>
+<form action="/admin/reset-password?id=<%=user["id"]%>" method="POST" class="inline">
+<input
+  class="button"
+  type="submit"
+  value="reset pw"
+/>
+</form>
+
+</p>
+</form>
+  </div>
 </details>
 <% end %>
 <%= erb :footer %>

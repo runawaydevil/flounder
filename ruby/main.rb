@@ -26,7 +26,6 @@ email text not null unique,
 password_hash text not null,
 reference text not null default "",
 active boolean not null default false,
-admin boolean not null default false,
 created integer default current_timestamp,
 updated integer default current_timestamp,
 domain text not null default ""
@@ -154,11 +153,22 @@ post '/reset-password' do
   redirect to '/me'
 end
 
-post '/delete-user' do
+post '/admin/reset-password' do
+  # TODO temp pw gets logged
+  new_pass = (0...16).map { ('a'..'z').to_a[rand(26)] }.join
+  db.execute("update user set password_hash = ? where id = ?", [Password.create(new_pass), params["id"]])
+  redirect to '/echo?pw=' + new_pass
 end
 
-post '/activate-user' do
+post '/admin/delete-user' do
+  db.execute "delete from user where id = ?", params["id"]
+  db.execute "delete from file where authorid = ?", params["id"]
+  redirect to '/admin'
+end
+
+post '/admin/activate-user' do
   db.execute "update user set active = true where id = ?", params["id"]
+  redirect to '/admin'
 end
 # Auth
 
@@ -168,21 +178,26 @@ end
 
 post '/register' do 
   @title = "Register"
-  p = request.params
+  p = params
   # Valid username TODO
   # Valid password TODO
+  # inactive by default
+  active = p["username"] == "alex" ? 1 : 0
   if p["password"] != p["password2"] then
     status 400
   else
-    id = db.get_first_value("insert into user(username, email, password_hash, reference)
-    values (?,?,?,?) returning id",
+    id = db.get_first_value("insert into user(username, email, password_hash, reference, active)
+    values (?,?,?,?,?) returning id",
     [
       p["username"], 
       p["email"],
       Password.create(p["password"]),
       p["reference"],
+      active
     ])
-    session[:uid] = id
+    if active then
+      session[:uid] = id
+    end
   end
   redirect to "/"
 end
