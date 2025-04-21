@@ -10,6 +10,7 @@ require './gemini'
 include BCrypt
 
 flounder = Sinatra.new {
+  # TODO split out and share between gemini 
 db = SQLite3::Database.new "flounder.db"
 db.results_as_hash = true
 set :server_settings, :timeout => 5
