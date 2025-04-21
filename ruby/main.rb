@@ -114,7 +114,6 @@ get '/' do
   if not @user_files[0]["updated"] then
     @user_files = []
   end
-  @users = db.execute "select username from user"
   erb :index
 end
 
