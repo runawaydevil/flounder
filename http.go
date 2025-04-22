@@ -544,6 +544,7 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(p, "/"+HiddenFolder) {
 		unauthorized(w, r)
 		return
+
 	}
 	if r.URL.Path == "/gemlog/atom.xml" && os.IsNotExist(err) {
 		w.Header().Set("Content-Type", "application/atom+xml")

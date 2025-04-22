@@ -1,10 +1,6 @@
-form validation library sinatra
-Nothing really works for me off the shelf, DIY it
-  
-Start writing Gemini stuff
-
 index.gmi routing
 gemini "escaping" properly in template
+better form handling
 
 invite system
 Password change page working
