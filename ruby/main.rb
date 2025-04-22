@@ -14,6 +14,7 @@ flounder = Sinatra.new {
 db = SQLite3::Database.new "flounder.db"
 db.results_as_hash = true
 set :server_settings, :timeout => 5
+set :logging, true
 start_time = Time.now
 if settings.development? then
   db.trace do |sql|
@@ -104,6 +105,21 @@ helpers do
   end
 end
 
+error 404 do
+  content_type 'text/plain'
+  [404, 'Not Found']
+end
+
+error 400 do
+  content_type 'text/plain'
+  [400, 'Client Error']
+end
+
+error 500 do
+  content_type 'text/plain'
+  [500, 'Internal Server Error']
+end
+
 # serve content
 # TODO regex
 get '*', :host_name => /test.localhost/ do
@@ -144,6 +160,9 @@ end
 
 post '/me' do
   p = request.params
+  if invalid_uname(p["username"]) || invalid_pw(p["domain"]) || invalid_email(p["email"]) then
+    error 400
+  end
   db.execute("update user set username = ?, email = ?, domain = ? where id = ?", 
              [p["username"], p["email"], p["domain"], @me["id"]])
   redirect to '/me'
@@ -183,16 +202,35 @@ get '/register' do
   erb :register
 end
 
+# assume all form fields are in a global namespace. because why not
+def invalid_uname(s)
+  len(s) > 16 || !/^[a-z\-]+$/.test(s)
+end
+
+def invalid_pw(s)
+  s == "12345678" || len(s) < 8
+end
+
+def invalid_email(s)
+  !s.contains("@")
+end
+
+def invalid_domain(s)
+  len(s) > 128
+end
+
 post '/register' do 
   @title = "Register"
   p = params
-  # Valid username TODO
-  # Valid password TODO
+  if invalid_uname(p["username"]) || invalid_pw(p["password"]) || invalid_email(p["email"]) then
+    error 400
+  end
+  # valid refernece TODO
   # inactive by default
   key = db.get_first_value("delete from invite where key = ? returning key", p["key"]) == 1
   active = key || p["username"] == "alex" ? 1 : 0
   if p["password"] != p["password2"] then
-    status 400
+    error 400
   else
     id = db.get_first_value("insert into user(username, email, password_hash, reference, active)
     values (?,?,?,?,?) returning id",
@@ -226,7 +264,7 @@ post '/login' do
   u = db.get_first_row("select id,username,password_hash from user where username = ?", username)
   if !u then 
     @error = "User '#{username}' does not exist"
-    status 400
+    error 400
   elsif Password.new(u["password_hash"]) != params["password"] then
     @error = "Invalid Password"
     status 401
@@ -255,9 +293,21 @@ post '/file/:id/delete' do |fileid|
   redirect to '/my_site'
 end
 
+def invalid_filename(s)
+  ext = File.extname(s)
+  ok=[".plan", ".gmi", ".txt", ".jpg", ".jpeg", ".gif", ".png", ".svg", ".webp", ".midi", ".json", ".csv", ".gemini", ".mp3", ".css", ".ttf", ".otf", ".woff", ".woff2", ""]
+  s.length > 64 || !ok.map{ext == _1}.any?
+end
+
+def invalid_content(s)
+  s.bytesize > 1_000_000 
+end
+
 post '/file/:id/update' do |fileid|
   p = params
-  # TODO form validation
+  if invalid_filename(p["filename"]) || invalid_content(p["content"]) then
+    error 400
+  end
   db.execute("update file set name = ?, content = ? where id = ?", 
              [p["filename"], p["content"], fileid])
   session[:flash] = "saved"
@@ -266,7 +316,9 @@ end
 
 post '/new-file' do 
   p = request.params
-  # TODO form validation
+  if invalid_filename(p["filename"]) || invalid_content(p["content"])
+    error 400
+  end
   db.execute("insert into file(authorid, name, content) values(?,?,?)",
              [@me["id"], p["filename"], p["content"]])
   session[:flash] = "saved"
