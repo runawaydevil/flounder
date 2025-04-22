@@ -9,11 +9,10 @@ db.results_as_hash = true
 host = "localhost:6566"
 index =  <<-GMI
 # flounder
+Flounder is a small web platform cross-hosted on HTTP and Gemini.
 => https://flounder.online View on HTTPS
-=> https://flounder.online
 <% user_files.each do |file| %>
-<%=file["author_name"]%>
-<%=file["updated"]%>
+=> <%=file["author_name"]%>.#{host}/<%=file["name"]%> <%=file["name"]%> <%=file["author_name"]%> <%=file["updated"].split(" ")[0]%>
 <% end %>
 GMI
 

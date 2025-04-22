@@ -96,7 +96,6 @@ before do
   @version = "v0.1.1"
   @start_time = start_time
   @host=host
-  puts request.host
 end
 
 helpers do
@@ -251,23 +250,25 @@ get '/edit/*' do |path|
   erb :edit_file
 end
 
-post '/new-file' do 
-  p = request.params
-  db.execute("insert into file(authorid, name, content) values(?,?,?)",
-             [@me["id"], p["filename"], p["content"]])
-  session[:flash] = "saved"
-  redirect to '/edit/' + p["filename"]
-end
-
 post '/file/:id/delete' do |fileid|
   db.execute("delete from file where id = ?", fileid)
   redirect to '/my_site'
 end
 
 post '/file/:id/update' do |fileid|
-  p = request.params
+  p = params
+  # TODO form validation
   db.execute("update file set name = ?, content = ? where id = ?", 
              [p["filename"], p["content"], fileid])
+  session[:flash] = "saved"
+  redirect to '/edit/' + p["filename"]
+end
+
+post '/new-file' do 
+  p = request.params
+  # TODO form validation
+  db.execute("insert into file(authorid, name, content) values(?,?,?)",
+             [@me["id"], p["filename"], p["content"]])
   session[:flash] = "saved"
   redirect to '/edit/' + p["filename"]
 end
