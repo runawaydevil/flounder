@@ -152,7 +152,10 @@ get '*', :host_name => /\.#{@host}/ do
     end
     path += "index.gmi" 
   end
-  @content = db.get_first_value("select content from file where name = ? and authorid = ?", [path.to_s.encode("UTF-8"), 1])
+  uid = db.get_first_value("select id from user where username = ?", request.host.split(".")[0].encode("UTF-8"))
+  if not uid then
+  end
+  @content = db.get_first_value("select content from file where name = ? and authorid = ?", [path.to_s.encode("UTF-8"), uid])
   if not @content then
     error 404
   end

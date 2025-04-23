@@ -1,7 +1,7 @@
-footer gemini url
 better form handling
 File Upload
 proper title on user pages
+separate error page for subdomains
 
 MIGRATE OVER FILES
 Deal with Hidden Files
@@ -10,6 +10,7 @@ Custom domains working
 Limit amount of files per user etc
 
 LATER
+footer gemini url
 auto directory listing
 Admin generate invite
 remove references to flounder.online
