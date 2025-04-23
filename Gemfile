@@ -4,6 +4,7 @@ gem 'sinatra'
 gem 'gack'
 gem 'sqlite3'
 gem 'bcrypt'
+gem "prometheus-client"
 
 # TODO figure out how to remove 
 gem 'rack-attack'

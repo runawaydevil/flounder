@@ -6,6 +6,8 @@ require 'rack/attack'
 require 'active_support/all'
 require './gemtext'
 require './gemini'
+require "prometheus/middleware/collector"
+require "prometheus/middleware/exporter"
 
 include BCrypt
 
@@ -67,6 +69,8 @@ SQL
 db.execute("insert or ignore into config(key, value) values(?,?)", 
                        ["session_key", (0...64).map { ('a'..'z').to_a[rand(26)] }.join])
 
+use Prometheus::Middleware::Collector
+use Prometheus::Middleware::Exporter
 use Rack::Session::Cookie,
 # :domain => 'localhost:4567', TODO
 :path => '/',
@@ -169,9 +173,6 @@ get '/' do
   erb :index
 end
 
-get '/updates' do
-end
-
 get '/my_site' do
   @files = db.execute "select name,file.id from file join user on file.authorid = user.id where file.authorid = ?", @me["id"]
   erb :mysite
@@ -196,9 +197,6 @@ post '/me' do
   redirect to '/me'
 end
 
-get '/archive' do
-end
-
 get '/reset-password' do
   erb :reset_password
 end
@@ -207,8 +205,7 @@ post '/reset-password' do
   p = params
    pass = db.get_first_value("select password_hash from user where id = ?", @me["id"])
   if Password.new(pass) != params["curr_password"] then
-    @error = "Invalid Password"
-    status 401
+    error 401
   end
   if invalid_pw(p["password"]) || p["password"] != p["password2"] then
     error 400
@@ -288,7 +285,7 @@ end
 
 get '/about' do
   @user_count = db.get_first_value("select count(1) as ct from user")
-  @file_count= db.get_first_value("select count(1)as ct from file")
+  @file_count= db.get_first_value("select count(1) as ct from file")
   erb :about
 end
 
