@@ -116,21 +116,25 @@ helpers do
   def csrf_tag
     "<input type='hidden' name='authenticity_token' value='#{session[:csrf]}' />"
   end
+  def error_page(code, message)
+    @status = code
+    @message = message
+    status code
+    erb :error
+  end
+
 end
 
-error 404 do
-  content_type 'text/plain'
-  [404, 'Not Found']
+not_found do
+  error_page(404, "file not found")
 end
 
 error 400 do
-  content_type 'text/plain'
-  [400, 'Client Error']
+  error_page(400, "Something was wrong with your request.")
 end
 
-error 500 do
-  content_type 'text/plain'
-  [500, 'Internal Server Error']
+error do
+  error_page(500, "unexpected error")
 end
 
 # serve content
@@ -146,7 +150,12 @@ get '*', :host_name => /\.#{@host}/ do
   if not @content then
     error 404
   end
-  erb :page
+  if params["raw"] then
+    content_type "text/gemini"
+    @content
+  else
+    erb :page
+  end
 end
 
 get '/' do

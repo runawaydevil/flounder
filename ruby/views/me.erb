@@ -7,8 +7,12 @@
     <input
       id="username"
       name="username"
+      pattern="[a-z0-9\-]+"
+      title="only lowercase letters, numbers and hyphens are allowed"
+      maxlength="16"
       size="32"
       type="text"
+      required
       value="<%=@me["username"]%>"
     />
   </div>
