@@ -1,11 +1,17 @@
-File Upload
 Better Logging
 footer gemini url
 better form handling
+File Upload
+proper title on user pages
 
+MIGRATE OVER FILES
 Deal with Hidden Files
-    
+Custom domains working
+
+Limit amount of files per user etc
+
 LATER
+auto directory listing
 Admin generate invite
 remove references to flounder.online
 gemini "escaping" properly in template
@@ -17,4 +23,3 @@ get the packaging stuff working
 
 ops
 CSRF protection -- double check works in prod
-Custom domains working

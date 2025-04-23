@@ -1,7 +1,7 @@
 <%= erb :header %>
 <p>
 <h2>User <a href="//<%= @user["username"] %>.<%= @host %>"><%= @user["username"] %>.<%= @host %></a></h2>
-<p>Joined flounder at <%=@user["created_at"]%></p>
+<p>Joined flounder at <%=@user["created"]%></p>
 <h2>Recently updated:</h2>
 <% @user_files.each do |file| %>
 <div class="indent-wrap">

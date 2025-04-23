@@ -138,7 +138,9 @@ error do
 end
 
 # serve content
+# regex should be "not equal to host"
 get '*', :host_name => /\.#{@host}/ do
+  # TODO handle custom domains
   path = request.path_info.delete_prefix("/").strip()
   if File.extname(path) == "" then
     if path != "" and !path.ends_with?("/") then
@@ -372,7 +374,7 @@ end
 
 get '/search' do
   @q = request.params["q"]
-  @files = db.execute "select name,updated,authorid, user.username as author from file join user on file.authorid = user.id where content like '%'||?||'%' order by updated desc", @q
+  @files = db.execute "select name,file.updated,authorid, user.username as author from file join user on file.authorid = user.id where content like '%'||?||'%' order by 2 desc", @q
   erb :search
 end
 

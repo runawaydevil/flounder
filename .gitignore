@@ -1,6 +1,6 @@
-files/
 *.crt
 *.key
+*.db-*
 *.db
 *.log
 flounder
