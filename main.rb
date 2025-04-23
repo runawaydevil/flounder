@@ -72,10 +72,10 @@ db.execute("insert or ignore into config(key, value) values(?,?)",
 use Prometheus::Middleware::Collector
 use Prometheus::Middleware::Exporter
 use Rack::Session::Cookie,
-# :domain => 'localhost:4567', TODO
-:path => '/',
-:expire_after => 3600*24*365,
-:secret => db.get_first_row("select value from config where key='session_key'")["value"]
+  :domain => @host,
+  :path => '/',
+  :expire_after => 3600*24*365,
+  :secret => db.get_first_row("select value from config where key='session_key'")["value"]
 
 
 
@@ -163,12 +163,13 @@ get '*', :host_name => /\.#{@host}/ do
     content_type "text/gemini"
     @content
   else
+    @gem_url = "gemini" + request.url.delete_prefix("https").delete_prefix("http")
     erb :page
   end
 end
 
 get '/' do
-  @user_files = db.execute "select username as author_name, max(file.updated) as updated, file.name from file left join user on file.authorid = user.id group by 1"
+  @user_files = db.execute "select username as author_name, max(file.updated) as updated, file.name from file left join user on file.authorid = user.id group by 1 order by 2 desc limit 100"
   # hack
   if not @user_files[0]["updated"] then
     @user_files = []
