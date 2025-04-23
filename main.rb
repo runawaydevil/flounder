@@ -129,14 +129,6 @@ helpers do
 
 end
 
-not_found do
-  error_page(404, "file not found")
-end
-
-error 400 do
-  error_page(400, "Something was wrong with your request.")
-end
-
 error do
   error_page(500, "unexpected error")
 end
@@ -154,10 +146,13 @@ get '*', :host_name => /\.#{@host}/ do
   end
   uid = db.get_first_value("select id from user where username = ?", request.host.split(".")[0].encode("UTF-8"))
   if not uid then
+    status 404
+    @content = "User not found!"
   end
   @content = db.get_first_value("select content from file where name = ? and authorid = ?", [path.to_s.encode("UTF-8"), uid])
   if not @content then
-    error 404
+    status 404
+    @content = "Page not found!"
   end
   if params["raw"] then
     content_type "text/gemini"
@@ -194,11 +189,13 @@ end
 post '/me' do
   p = request.params
   if invalid_uname(p["username"]) || invalid_pw(p["domain"]) || invalid_email(p["email"]) then
-    error 400
-  end
-  db.execute("update user set username = ?, email = ?, domain = ? where id = ?", 
+    @error = "invalid username, domain, or email"
+    status 400
+  else
+    db.execute("update user set username = ?, email = ?, domain = ? where id = ?", 
              [p["username"], p["email"], p["domain"], @me["id"]])
-  redirect to '/me'
+  end
+  erb :me
 end
 
 get '/reset-password' do
@@ -209,13 +206,17 @@ post '/reset-password' do
   p = params
    pass = db.get_first_value("select password_hash from user where id = ?", @me["id"])
   if Password.new(pass) != params["curr_password"] then
-    error 401
+    @error = "current password is incorrect"
+    status 401
+    erb :reset_password
+  elsif invalid_pw(p["password"]) || p["password"] != p["password2"] then
+    @error = "password is invalid or doesn't match"
+    status 400
+    erb :reset_password
+  else
+    db.execute("update user set password_hash = ? where id = ?", [Password.create(p["password"]), @me["id"]])
+    redirect to '/me'
   end
-  if invalid_pw(p["password"]) || p["password"] != p["password2"] then
-    error 400
-  end
-  db.execute("update user set password_hash = ? where id = ?", [Password.create(p["password"]), @me["id"]])
-  redirect to '/me'
 end
 
 post '/admin/reset-password' do
@@ -299,7 +300,7 @@ post '/login' do
   u = db.get_first_row("select id,username,password_hash from user where username = ?", username)
   if !u then 
     @error = "User '#{username}' does not exist"
-    error 400
+    status 400
   elsif Password.new(u["password_hash"]) != params["password"] then
     @error = "Invalid Password"
     status 401
@@ -314,7 +315,8 @@ get '/logout' do session.destroy; redirect to '/' end
 
 get '/edit/*' do |path| 
   if invalid_filename(path) then
-    error_page(400, "invalid file extension")
+    status 400
+    @error = "invalid file extension. Text files should end with .gmi or .txt"
   end
   @file = db.get_first_row("select name,content,id from file where name = ? and authorid = ?", [path, @me["id"]])
   if not @file then
@@ -345,22 +347,24 @@ end
 post '/file/:id/update' do |fileid|
   p = params
   if invalid_filename(p["filename"]) || invalid_content(p["content"]) then
-    error 400
+    status 400
+  else 
+    db.execute("update file set name = ?, content = ? where id = ?", 
+               [p["filename"], p["content"], fileid])
+    session[:flash] = "saved"
   end
-  db.execute("update file set name = ?, content = ? where id = ?", 
-             [p["filename"], p["content"], fileid])
-  session[:flash] = "saved"
   redirect to '/edit/' + p["filename"]
 end
 
 post '/new-file' do 
   p = request.params
   if invalid_filename(p["filename"]) || invalid_content(p["content"])
-    error 400
+    status 400
+  else
+    db.execute("insert into file(authorid, name, content) values(?,?,?)",
+               [@me["id"], p["filename"], p["content"]])
+    session[:flash] = "saved"
   end
-  db.execute("insert into file(authorid, name, content) values(?,?,?)",
-             [@me["id"], p["filename"], p["content"]])
-  session[:flash] = "saved"
   redirect to '/edit/' + p["filename"]
 end
 

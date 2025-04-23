@@ -1,11 +1,11 @@
 <%= erb :header %>
 <form action="/login" method="post">
   <p>
-    <label for="username" >Username or Email</label>
+  <label for="username" >Username</label><br>
     <input id="username" name="username" size="27" type="text" value="" required/>
   </p>
   <p>
-    <label for="password" >Password</label>
+  <label for="password" >Password</label><br>
     <input id="password" name="password" size="27" type="password" value="" required />
   </p>
   <% if @error %>
