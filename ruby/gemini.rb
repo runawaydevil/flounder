@@ -27,7 +27,15 @@ GMI
     else
       user = rhost.split(".")[0]
       location = request.location.delete_prefix("/")
-      resp = db.get_first_value("select content from file join user on user.id = file.authorid where name = ? and username = ?", [location, user])
+     path = location.delete_prefix("/").strip()
+     # TODO share this code
+     if File.extname(path) == "" then
+       if path != "" and !path.ends_with?("/") then
+         path += "/"
+       end
+       path += "index.gmi" 
+     end
+     resp = db.get_first_value("select content from file join user on user.id = file.authorid where name = ? and username = ?", [path, user])
     end
     resp
   end 

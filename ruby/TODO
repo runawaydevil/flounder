@@ -1,11 +1,19 @@
-index.gmi routing
-gemini "escaping" properly in template
+File Upload
+error pages
+Account "Pending approval" banner
+raw=1
+broken
+log should include host
 better form handling
 
+Deal with Hidden Files
+    
+LATER
+Admin generate invite
+remove references to flounder.online
+gemini "escaping" properly in template
 invite system
-Password change page working
 Mobile friendly
-File Upload
 backups
 Generate folder page when nothing is present (gemini and regular)
 get the packaging stuff working

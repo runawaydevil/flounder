@@ -27,7 +27,7 @@ db.execute_batch <<SQL
 create table if not exists user (
 id integer primary key,
 username text not null unique,
-email text not null unique,
+email text not null,
 password_hash text not null,
 reference text not null default "",
 active boolean not null default false,
@@ -54,6 +54,8 @@ create table if not exists config (
 key text unique,
 value text
 );
+create index if not exists fnidx on file(name);
+create index if not exists unidx on user(username);
 
 pragma journal_mode = wal;
 pragma busy_timeout = 5000;
@@ -90,6 +92,8 @@ before do
   @me = db.get_first_row("select * from user where id = ?", session[:uid])
   if @me then
     @me["password_hash"] = "" 
+    # whatever!
+    @me["active"] = @me["active"] == 1
   else 
     @me = {} 
   end
@@ -97,6 +101,15 @@ before do
   @version = "v0.1.1"
   @start_time = start_time
   @host=host
+  # block all mutations for inactive users
+  
+  if (request.request_method != "GET") and @me["id"] and not @me["active"] then
+    error 401
+  end
+end
+
+after do 
+  session.delete(:flash)
 end
 
 helpers do
@@ -121,19 +134,23 @@ error 500 do
 end
 
 # serve content
-# TODO regex
-get '*', :host_name => /test.localhost/ do
+get '*', :host_name => /\.#{@host}/ do
   path = request.path_info.delete_prefix("/").strip()
-  # TODO strip path
-  if path == "/" then
-    path = "/index.gmi"
+  if File.extname(path) == "" then
+    if path != "" and !path.ends_with?("/") then
+      path += "/"
+    end
+    path += "index.gmi" 
   end
   @content = db.get_first_value("select content from file where name = ? and authorid = ?", [path.to_s.encode("UTF-8"), 1])
+  if not @content then
+    error 404
+  end
   erb :page
 end
 
 get '/' do
-  @user_files = db.execute "select username as author_name, max(file.updated) as updated, file.name from file left join user on file.authorid = user.id"
+  @user_files = db.execute "select username as author_name, max(file.updated) as updated, file.name from file left join user on file.authorid = user.id group by 1"
   # hack
   if not @user_files[0]["updated"] then
     @user_files = []
@@ -176,6 +193,16 @@ get '/reset-password' do
 end
 
 post '/reset-password' do
+  p = params
+   pass = db.get_first_value("select password_hash from user where id = ?", @me["id"])
+  if Password.new(pass) != params["curr_password"] then
+    @error = "Invalid Password"
+    status 401
+  end
+  if invalid_pw(p["password"]) || p["password"] != p["password2"] then
+    error 400
+  end
+  db.execute("update user set password_hash = ? where id = ?", [Password.create(p["password"]), @me["id"]])
   redirect to '/me'
 end
 
@@ -204,29 +231,27 @@ end
 
 # assume all form fields are in a global namespace. because why not
 def invalid_uname(s)
-  len(s) > 16 || !/^[a-z\-]+$/.test(s)
+  s == "" || s.length > 16 || s !~ /^[a-z0-9\-]+$/
 end
 
 def invalid_pw(s)
-  s == "12345678" || len(s) < 8
+  s == "12345678" || s.length < 8
 end
 
 def invalid_email(s)
-  !s.contains("@")
+  s.length > 320 || !s.include?("@")
 end
 
 def invalid_domain(s)
-  len(s) > 128
+  s.length > 128
 end
 
 post '/register' do 
   @title = "Register"
   p = params
-  if invalid_uname(p["username"]) || invalid_pw(p["password"]) || invalid_email(p["email"]) then
+  if invalid_uname(p["username"]) || invalid_pw(p["password"]) || invalid_email(p["email"]) || p["reference"].length > 1000 then
     error 400
   end
-  # valid refernece TODO
-  # inactive by default
   key = db.get_first_value("delete from invite where key = ? returning key", p["key"]) == 1
   active = key || p["username"] == "alex" ? 1 : 0
   if p["password"] != p["password2"] then
@@ -241,9 +266,7 @@ post '/register' do
       p["reference"],
       active
     ])
-    if active then
-      session[:uid] = id
-    end
+    session[:uid] = id
   end
   redirect to "/"
 end
@@ -295,7 +318,9 @@ end
 
 def invalid_filename(s)
   ext = File.extname(s)
-  ok=[".plan", ".gmi", ".txt", ".jpg", ".jpeg", ".gif", ".png", ".svg", ".webp", ".midi", ".json", ".csv", ".gemini", ".mp3", ".css", ".ttf", ".otf", ".woff", ".woff2", ""]
+  ok=[".plan", ".gmi", ".txt", ".jpg", ".jpeg", ".gif", ".png", ".svg",
+      ".webp", ".midi", ".json", ".csv", ".gemini", ".mp3", ".css", ".ttf",
+      ".otf", ".woff", ".woff2"]
   s.length > 64 || !ok.map{ext == _1}.any?
 end
 

@@ -12,6 +12,7 @@
     <% if user["active"] != 1 %>
 <p>
 <form action="/admin/activate-user?id=<%=user["id"]%>" method="POST" class="inline">
+  <%= csrf_tag %>
 <input
   class="button"
   type="submit"
@@ -20,6 +21,7 @@
 </form>
 <% end %>
 <form action="/admin/delete-user?id=<%=user["id"]%>" method="POST" class="inline">
+  <%= csrf_tag %>
 <input
   class="button"
   type="submit"
@@ -28,6 +30,7 @@
 />
 </form>
 <form action="/admin/reset-password?id=<%=user["id"]%>" method="POST" class="inline">
+  <%= csrf_tag %>
 <input
   class="button"
   type="submit"

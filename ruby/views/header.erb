@@ -15,8 +15,10 @@
   <div>
   <a href="/about">about</a>
   <% if @me != {} %>
-  <a href="/my_site">my_site</a>
+  <% if @me["active"] %>
+    <a href="/my_site">my_site</a>
   <a href="/me"><%= @me["username"] %></a>
+  <% end %>
   <% if @me["username"] == "alex" %>
   <a href="/admin">admin</a>
   <% end %>
@@ -26,6 +28,9 @@
   <b><a href="/register">register</a></b>
   <% end %>
   </div>
-</nav>
+  </nav>
+  <% if @me["id"] and not @me["active"] %>
+    <em>Your account <%= @me["username"] %> is pending approval.</em>
+  <% end %>
 </header>
 <main>

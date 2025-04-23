@@ -6,6 +6,9 @@
       id="username"
       name="username"
       size="27"
+      pattern="[a-z0-9\-]+"
+      title="only lowercase letters, numbers and hyphens are allowed"
+      maxlength="16"
       type="text"
       required
       value=""
@@ -13,22 +16,22 @@
   </div>
   <div>
     <label for="email">Email</label> <br>
-    <input id="email" name="email" size="27" type="text" required value="" />
+    <input id="email" name="email" maxlength="320" size="27" type="text" required value="" />
   </div>
   <div>
-    <label for="password">Password</label> <br>
-    <input id="password" name="password" size="27" type="password" required value="" />
+    <label for="password">Password (at least 8 characters)</label> <br>
+    <input id="password" name="password" minlength="8" size="27" type="password" required value="" />
   </div>
   <div>
     <label for="password2">Repeat Password</label> <br>
-    <input id="password2" name="password2" size="27" type="password" required value="" />
+    <input id="password2" name="password2" minlength="8" size="27" type="password" required value="" />
   </div>
   <label for="reference">How did you hear about Flounder?</label>
   <textarea id="reference" name="reference" class="textform" rows=4 required></textarea>
   <p>
-  Your account will be approved by the admin before you can log in. I should get back to you within a day at the email you provided.
+  Your account will be approved by the admin before you can log in.
   </p>
-  <div class="error"><%= @error %>
+  <div class="error"><%= @flash %></div>
   <div>
     <input
       class="button"
