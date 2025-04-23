@@ -1,7 +1,7 @@
 <%= erb :header %>
 <h2>Search results for '<%=@q%>'</h2>
 <% @files.each do |file| %> 
-  <a href='//<%= file["author"] + '.' + @host +  '/' + file["name"]%>'><%=file["name"]%></a> by <a href="//<%= file["author"] + "." + @host %>"><%=file["author"]%></a> <%= timeago file["updated"] %>
+  <a href='//<%= file["author"] + '.' + @host +  '/' + file["name"]%>'><%=file["name"]%></a> by <a href="//<%= file["author"] + "." + @host %>"><%=file["author"]%></a> <%= timeago file["updated"] %><br>
 <% end %>
 <%= erb :footer%>
 

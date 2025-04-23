@@ -4,7 +4,7 @@
 <details>
   <summary><b><%= user["username"]%></b><% if not user["active"] %><em>(inactive)</em><%end%></summary>
   <div class="user-admin-details">
-    Home: <a href="<%= user["username"] + @host%>"><%= user["username"] %></a><br>
+    Home: <a href="//<%= user["username"] + "." + @host%>"><%= user["username"] %></a><br>
     Email: <a href=mailto:<%=user["email"]%>><%=user["email"]%></a><br>
     Reference: <%= user["reference"]%><br>
     Domain: <%=user["domain"]%><br>

@@ -312,6 +312,9 @@ end
 get '/logout' do session.destroy; redirect to '/' end
 
 get '/edit/*' do |path| 
+  if invalid_filename(path) then
+    error_page(400, "invalid file extension")
+  end
   @file = db.get_first_row("select name,content,id from file where name = ? and authorid = ?", [path, @me["id"]])
   if not @file then
     @file = {
@@ -326,12 +329,11 @@ post '/file/:id/delete' do |fileid|
   db.execute("delete from file where id = ?", fileid)
   redirect to '/my_site'
 end
-
 def invalid_filename(s)
   ext = File.extname(s)
   ok=[".plan", ".gmi", ".txt", ".jpg", ".jpeg", ".gif", ".png", ".svg",
-      ".webp", ".midi", ".json", ".csv", ".gemini", ".mp3", ".css", ".ttf",
-      ".otf", ".woff", ".woff2"]
+  ".webp", ".midi", ".json", ".csv", ".gemini", ".mp3", ".css", ".ttf",
+  ".otf", ".woff", ".woff2"]
   s.length > 64 || !ok.map{ext == _1}.any?
 end
 
