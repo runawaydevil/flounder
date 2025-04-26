@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
-	gmi "git.sr.ht/~adnano/go-gemini"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
 	"github.com/gorilla/sessions"
 	_ "github.com/mattn/go-sqlite3"
 	"golang.org/x/crypto/bcrypt"
+	"git.sr.ht/~aw/gmi2html"
 )
 
 var t *template.Template
@@ -642,15 +642,12 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 	_, raw := r.URL.Query()["raw"]
 	acceptsGemini := strings.Contains(r.Header.Get("Accept"), "text/gemini")
 	if !raw && !acceptsGemini && (isGemini(fullPath) || geminiContent != "") {
-		var htmlDoc ConvertedGmiDoc
+		var htmlDoc string
 		if geminiContent == "" {
-			file, _ := os.Open(fullPath)
-			parse, _ := gmi.ParseText(file)
-			htmlDoc = textToHTML(nil, parse)
-			defer file.Close()
+			file, _ := ioutil.ReadFile(fullPath)
+			htmlDoc = gmi2html.ConvertString(string(file))
 		} else {
-			parse, _ := gmi.ParseText(strings.NewReader(geminiContent))
-			htmlDoc = textToHTML(nil, parse)
+			htmlDoc = gmi2html.ConvertString(geminiContent)
 		}
 		hostname := strings.Split(r.Host, ":")[0]
 		uri := url.URL{
@@ -658,16 +655,13 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 			Host:   hostname,
 			Path:   p,
 		}
-		if htmlDoc.Title == "" {
-			htmlDoc.Title = userName + p
-		}
 		data := struct {
 			SiteBody  template.HTML
 			PageTitle string
 			URI       *url.URL
 			GeminiURI *url.URL
 			Config    Config
-		}{template.HTML(htmlDoc.Content), htmlDoc.Title, &uri, &uri, c}
+		}{template.HTML(htmlDoc), userName + p, &uri, &uri, c}
 		buff := bytes.NewBuffer([]byte{})
 		err = t.ExecuteTemplate(buff, "user_page.html", data)
 		if err != nil {

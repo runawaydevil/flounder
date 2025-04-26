@@ -13,23 +13,24 @@ type Config struct {
 	FilesDirectory     string
 	TemplatesDirectory string
 	Host               string
-	HttpPort           int
-	SiteTitle          string
-	Debug              bool
 	SecretKey          string
 	DBFile             string
 	AnalyticsDBFile    string
 	GeminiCertStore    string
-	CookieStoreKey     string
-	OkExtensions       []string
-	MaxFileBytes       int
-	MaxFilesPerUser    int
-	MaxUserBytes       int64
 	SMTPServer         string
 	SMTPUsername       string
 	SMTPPassword       string
-	EnableSFTP         bool
 	HostKeyPath        string
+
+	// Not From TOML
+	OkExtensions    []string
+	MaxFileBytes    int
+	MaxFilesPerUser int
+	MaxUserBytes    int64
+	CookieStoreKey  string
+	EnableSFTP      bool
+	SiteTitle       string
+	HttpPort        int
 }
 
 // TODO WIP getting away from TOML
@@ -43,5 +44,14 @@ func getConfig(filename string) (Config, error) {
 	}
 	// Workaround for how some of my path fns are written
 	config.FilesDirectory, _ = filepath.Abs(config.FilesDirectory)
+
+	config.HttpPort = 8165
+	config.SiteTitle = "flounder" // TODO just hardcode this
+	config.EnableSFTP = true
+	config.MaxFileBytes = 128000   // 128 KB
+	config.MaxUserBytes = 10000000 // 10 MB
+	config.MaxFilesPerUser = 1024
+	config.OkExtensions = []string{".gmi", ".txt", ".jpg", ".gif", ".png", ".json", ".gemini", ""}
+
 	return config, nil
 }

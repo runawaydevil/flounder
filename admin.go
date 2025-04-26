@@ -1,77 +1,12 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 	"io/ioutil"
 	"log"
 	"os"
 	"path"
-	"syscall"
-
-	"golang.org/x/crypto/bcrypt"
-	"golang.org/x/crypto/ssh/terminal"
 )
-
-// TODO improve cli
-func runAdminCommand() {
-	args := flag.Args() // again?
-	if len(args) < 3 {
-		fmt.Println("Expected subcommand with parameter set-password|activate-user|delete-user|make-admin|rename-user")
-		os.Exit(1)
-	}
-	var err error
-	switch args[1] {
-	case "activate-user":
-		username := args[2]
-		err = activateUser(username)
-	case "delete-user":
-		username := args[2]
-		// TODO add confirmation
-		err = deleteUser(username)
-	case "make-admin":
-		username := args[2]
-		err = makeAdmin(username)
-	case "rename-user":
-		username := args[2]
-		newUsername := args[3]
-		err = renameUser(username, newUsername)
-	case "set-password":
-		username := args[2]
-		fmt.Print("Enter New Password: ")
-		bytePassword, err := terminal.ReadPassword(int(syscall.Stdin))
-		if err != nil {
-			log.Fatal(err)
-		}
-		err = setPassword(username, bytePassword)
-	}
-	if err != nil {
-		log.Fatal(err)
-	}
-	// reset password
-
-}
-
-func makeAdmin(username string) error {
-	_, err := DB.Exec("UPDATE user SET admin = true WHERE username = $1", username)
-	if err != nil {
-		return err
-	}
-	log.Println("Made admin user", username)
-	return nil
-}
-
-func setPassword(username string, newPass []byte) error { // TODO rm code dup
-	hashedPassword, err := bcrypt.GenerateFromPassword(newPass, 8)
-	if err != nil {
-		return err
-	}
-	_, err = DB.Exec("UPDATE user SET password_hash = ? WHERE username = ?", hashedPassword, username)
-	if err != nil {
-		return err
-	}
-	return nil
-}
 
 func activateUser(username string) error {
 	// Not ideal here

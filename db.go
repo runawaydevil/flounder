@@ -79,14 +79,13 @@ func fileFromPath(fullPath string) File {
 }
 
 type User struct {
-	Username      string
-	Email         string
-	Active        bool
-	Admin         bool
-	CreatedAt     int64 // timestamp
-	Reference     string
-	Domain        string
-	DomainEnabled bool
+	Username  string
+	Email     string
+	Active    bool
+	Admin     bool
+	CreatedAt int64 // timestamp
+	Reference string
+	Domain    string
 }
 
 // kinda hacky
@@ -137,8 +136,8 @@ func refreshDomainMap() error {
 
 func getUserByName(username string) (*User, error) {
 	var user User
-	row := DB.QueryRow(`SELECT username, email, active, admin, created_at, reference, domain, domain_enabled from user WHERE username = ?`, username)
-	err := row.Scan(&user.Username, &user.Email, &user.Active, &user.Admin, &user.CreatedAt, &user.Reference, &user.Domain, &user.DomainEnabled)
+	row := DB.QueryRow(`SELECT username, email, active, admin, created_at, reference, domain from user WHERE username = ?`, username)
+	err := row.Scan(&user.Username, &user.Email, &user.Active, &user.Admin, &user.CreatedAt, &user.Reference, &user.Domain)
 	if err != nil {
 		return nil, err
 	}
@@ -239,7 +238,7 @@ func getMyFilesRecursive(p string, creator string) ([]File, error) {
 }
 
 func createTablesIfDNE() {
-	_, err := DB.Exec(`CREATE TABLE user (
+	_, err := DB.Exec(`CREATE TABLE if not exists user (
   id INTEGER PRIMARY KEY NOT NULL,
   username TEXT NOT NULL UNIQUE,
   email TEXT NOT NULL UNIQUE,
@@ -248,22 +247,34 @@ func createTablesIfDNE() {
   active boolean NOT NULL DEFAULT false,
   admin boolean NOT NULL DEFAULT false,
   created_at INTEGER DEFAULT (strftime('%s', 'now')),
-  domain TEXT NOT NULL default "",
-  domain_enabled BOOLEAN NOT NULL DEFAULT false
-);`)
-	if err == nil {
-		// on first creation, create admin user with pw admin
-		hashedPassword, err := bcrypt.GenerateFromPassword([]byte("admin"), 8) // TODO handle error
-		if err != nil {
-			log.Fatal(err)
-		}
-		_, err = DB.Exec(`INSERT OR IGNORE INTO user (username, email, password_hash, admin) values ('admin', 'default@flounder.local', ?, true)`, hashedPassword)
-		activateUser("admin")
-		if err != nil {
-			log.Fatal(err)
-		}
-	}
+  domain TEXT NOT NULL default ""
+);
 
+create table if not exists file (
+id integer primary key,
+authorid integer not null,
+name text not null,
+content text,
+created datetime default current_timestamp,
+updated datetime default current_timestamp
+);
+
+create table if not exists config (
+key text unique,
+value text
+);
+
+create index if not exists fnidx on file(name);
+create index if not exists unidx on user(username);
+
+pragma journal_mode = wal;
+pragma busy_timeout = 5000;
+pragma synchronous = normal;
+pragma cache_size = 1000000000;
+pragma temp_store = memory;
+`)
+
+	// TODO move to config
 	_, err = DB.Exec(`CREATE TABLE IF NOT EXISTS cookie_key (
   value TEXT NOT NULL
 );`)
