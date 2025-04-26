@@ -1,5 +1,6 @@
 // SFTP server for users with Flounder accounts
-// 	A lot of this is copied from SFTPGo, but simplified for our use case.
+//
+//	A lot of this is copied from SFTPGo, but simplified for our use case.
 package main
 
 import (

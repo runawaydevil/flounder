@@ -169,7 +169,7 @@ func dirSize(path string) (int64, error) {
 	return size, err
 }
 
-/// Perform some checks to make sure the file is OK to upload
+// / Perform some checks to make sure the file is OK to upload
 func checkIfValidFile(username string, filename string, fileBytes []byte) error {
 	if len(filename) == 0 {
 		return fmt.Errorf("Please enter a filename")

@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
+	"git.sr.ht/~aw/gmi2html"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
 	"github.com/gorilla/sessions"
 	_ "github.com/mattn/go-sqlite3"
 	"golang.org/x/crypto/bcrypt"
-	"git.sr.ht/~aw/gmi2html"
 )
 
 var t *template.Template
