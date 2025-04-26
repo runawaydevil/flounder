@@ -14,6 +14,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+
 	"git.sr.ht/~aw/gmi2html"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
 	"github.com/gorilla/sessions"
@@ -818,7 +821,7 @@ func runHTTPServer() {
 
 	s := strings.SplitN(c.Host, ":", 2)
 	hostname := s[0]
-
+	reg := prometheus.NewRegistry()
 	serveMux.HandleFunc(hostname+"/", rootHandler)
 	serveMux.HandleFunc(hostname+"/my_site", mySiteHandler)
 	serveMux.HandleFunc(hostname+"/me", myAccountHandler)
@@ -834,6 +837,7 @@ func runHTTPServer() {
 	serveMux.HandleFunc(hostname+"/delete/", deleteFileHandler)
 	serveMux.HandleFunc(hostname+"/delete-account", deleteAccountHandler)
 	serveMux.HandleFunc(hostname+"/reset-password", resetPasswordHandler)
+	serveMux.Handle(hostname + "/metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{Registry: reg}))
 
 	// Used by Caddy
 	serveMux.HandleFunc(hostname+"/check-domain", checkDomainHandler)
@@ -851,7 +855,7 @@ func runHTTPServer() {
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  120 * time.Second,
 		Addr:         fmt.Sprintf(":%d", c.HttpPort),
-		Handler:      serveMux,
+		Handler:      NewPrometheusMiddleware(reg, nil).WrapHandler("flounder", serveMux),
 	}
 	log.Fatal(srv.ListenAndServe())
 }

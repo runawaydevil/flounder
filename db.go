@@ -251,6 +251,7 @@ func deleteUser(username string) error {
 	log.Println("Deleted user", username)
 	return nil
 }
+
 // admin tells you whether to show hidden files etc
 // make sure user is a clean string
 func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache this function
