@@ -859,7 +859,7 @@ func runHTTPServer() {
 	base.HandleFunc("/admin/user/", adminUserHandler)
 
 	sub := chi.NewRouter()
-	sub.HandleFunc("/", userFile)
+	sub.HandleFunc("/*", userFile)
 
 	hr := hostrouter.New()
 	hr.Map(c.Host, base)
