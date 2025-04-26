@@ -7,7 +7,6 @@ import (
 	"io"
 	"io/ioutil"
 	"log"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -87,7 +86,7 @@ func rootHandler(w http.ResponseWriter, r *http.Request) {
 		AuthUser AuthUser
 		Files    []*File
 		Users    []string
-		IsZoe    bool	
+		IsZoe    bool
 	}{c, user, indexFiles, allUsers, user.Username == "zoe"}
 	err = t.ExecuteTemplate(w, "index.html", data)
 	if err != nil {
@@ -578,7 +577,7 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 func userFile(w http.ResponseWriter, r *http.Request) {
 	var userName string
 	// stop annoying bots
-	
+
 	custom := domains[r.Host]
 	if custom != "" {
 		userName = custom
@@ -749,47 +748,6 @@ func resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-}
-
-// unused atm
-func proxyFinger(w http.ResponseWriter, r *http.Request) {
-	// Create connection
-	var output string
-	var errStr string
-	if r.Method == "POST" {
-		r.ParseForm()
-		query := r.Form.Get("query")
-		args := strings.Split(query, "@")
-		if len(args) != 2 {
-			errStr = "Not enough args"
-			goto render
-		}
-		// get data
-		conn, err := net.DialTimeout("tcp", args[1]+":79", time.Second*60)
-		if err != nil {
-			errStr = "Error calling service"
-			goto render
-		}
-		data := make([]byte, 16000) // 16kb
-		defer conn.Close()
-		conn.Write([]byte(args[0] + "\r\n"))
-		_, err = conn.Read(data)
-		if err != nil {
-			errStr = "Error calling service"
-			goto render
-		}
-		data = bytes.Trim(data, "\x00")
-		output = string(data)
-	}
-render:
-	if errStr != "" {
-		w.WriteHeader(500) // lazy
-	}
-	d := struct {
-		Output string
-		Error  string
-	}{output, errStr}
-	t.ExecuteTemplate(w, "fingerproxy.html", d)
 }
 
 func adminUserHandler(w http.ResponseWriter, r *http.Request) {

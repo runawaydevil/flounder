@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	// "github.com/go-co-op/gocron"
-	"io"
+
 	"log"
 	"os"
 	"sync"
@@ -30,12 +30,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	logFile, err := os.OpenFile(c.LogFile, os.O_CREATE|os.O_APPEND|os.O_RDWR, 0644)
-	if err != nil {
-		panic(err)
-	}
-	mw := io.MultiWriter(os.Stdout, logFile)
-	log.SetOutput(mw)
+	log.SetOutput(os.Stdout)
 
 	initializeDB()
 

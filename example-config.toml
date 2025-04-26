@@ -36,4 +36,3 @@ MaxUserBytes=10000000 # 10 MB
 MaxFilesPerUser=1024
 
 # .plan is a hack
-OkExtensions=[".plan", ".gmi", ".txt", ".jpg", ".jpeg", ".gif", ".png", ".svg", ".webp", ".midi", ".json", ".csv", ".gemini", ".mp3", ".css", ".ttf", ".otf", ".woff", ".woff2", ""]
