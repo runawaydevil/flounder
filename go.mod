@@ -8,7 +8,7 @@ require (
 	github.com/BurntSushi/toml v0.3.1
 	github.com/gorilla/sessions v1.2.1
 	github.com/kr/pretty v0.2.1 // indirect
-	github.com/mattn/go-sqlite3 v1.14.6
+	github.com/mattn/go-sqlite3 v1.14.19
 	github.com/mitchellh/go-finger v0.0.0-20170709001451-be12f0ff8b97
 	github.com/pkg/sftp v1.12.0
 	golang.org/x/crypto v0.0.0-20201221181555-eec23a3978ad

@@ -45,6 +45,9 @@ func textToHTML(reqUrl *url.URL, text gemini.Text) ConvertedGmiDoc {
 		case gemini.LineLink:
 			link := l.(gemini.LineLink)
 			urlstring := html.EscapeString(link.URL)
+			if strings.HasPrefix(urlstring, "javascript") {
+				continue
+			}
 			// u = ctx.URL.ResolveReference(u) ?
 			u, err := url.Parse(urlstring)
 			if err != nil {
