@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/ioutil"
 	"log"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
@@ -14,11 +15,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/prometheus/client_golang/prometheus"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
-
 	"git.sr.ht/~aw/gmi2html"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/httplog/v2"
+	"github.com/go-chi/hostrouter"
 	"github.com/gorilla/sessions"
 	_ "github.com/mattn/go-sqlite3"
 	"golang.org/x/crypto/bcrypt"
@@ -817,45 +819,55 @@ func runHTTPServer() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	serveMux := http.NewServeMux()
+	logger := httplog.NewLogger("fishbb", httplog.Options{
+		LogLevel:        slog.LevelDebug,
+		Concise:         true,
+		RequestHeaders:  false,
+		ResponseHeaders: false,
+	})
 
-	s := strings.SplitN(c.Host, ":", 2)
-	hostname := s[0]
-	reg := prometheus.NewRegistry()
-	serveMux.HandleFunc(hostname+"/", rootHandler)
-	serveMux.HandleFunc(hostname+"/my_site", mySiteHandler)
-	serveMux.HandleFunc(hostname+"/me", myAccountHandler)
-	serveMux.HandleFunc(hostname+"/my_site/flounder-archive.zip", archiveHandler)
-	serveMux.HandleFunc(hostname+"/admin", adminHandler)
-	serveMux.HandleFunc(hostname+"/edit/", editFileHandler)
-	serveMux.HandleFunc(hostname+"/updates/", updatesHandler)
-	serveMux.HandleFunc(hostname+"/allusers", allUsersHandler)
-	serveMux.HandleFunc(hostname+"/upload", uploadFilesHandler)
-	serveMux.Handle(hostname+"/login", limit(http.HandlerFunc(loginHandler)))
-	serveMux.Handle(hostname+"/register", limit(http.HandlerFunc(registerHandler)))
-	serveMux.HandleFunc(hostname+"/logout", logoutHandler)
-	serveMux.HandleFunc(hostname+"/delete/", deleteFileHandler)
-	serveMux.HandleFunc(hostname+"/delete-account", deleteAccountHandler)
-	serveMux.HandleFunc(hostname+"/reset-password", resetPasswordHandler)
-	serveMux.Handle(hostname + "/metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{Registry: reg}))
+	r:= chi.NewRouter()
+	r.Use(middleware.Recoverer)
+	r.Use(middleware.RequestID)
+	r.Use(httplog.RequestLogger(logger))
+
+	base := chi.NewRouter()
+	base.HandleFunc("/", rootHandler)
+	base.HandleFunc("/my_site", mySiteHandler)
+	base.HandleFunc("/me", myAccountHandler)
+	base.HandleFunc("/my_site/flounder-archive.zip", archiveHandler)
+	base.HandleFunc("/admin", adminHandler)
+	base.HandleFunc("/edit/", editFileHandler)
+	base.HandleFunc("/updates/", updatesHandler)
+	base.HandleFunc("/allusers", allUsersHandler)
+	base.HandleFunc("/upload", uploadFilesHandler)
+	base.Handle("/login", limit(http.HandlerFunc(loginHandler)))
+	base.Handle("/register", limit(http.HandlerFunc(registerHandler)))
+	base.HandleFunc("/logout", logoutHandler)
+	base.HandleFunc("/delete/", deleteFileHandler)
+	base.HandleFunc("/delete-account", deleteAccountHandler)
+	base.HandleFunc("/reset-password", resetPasswordHandler)
 
 	// Used by Caddy
-	serveMux.HandleFunc(hostname+"/check-domain", checkDomainHandler)
+	base.HandleFunc("/check-domain", checkDomainHandler)
 
 	// admin commands
-	serveMux.HandleFunc(hostname+"/admin/user/", adminUserHandler)
+	base.HandleFunc("/admin/user/", adminUserHandler)
 
-	// Deprecated
-	serveMux.HandleFunc("proxy."+hostname+"/", proxyGemini)
+	sub := chi.NewRouter()
+	sub.HandleFunc("/", userFile)
 
-	serveMux.HandleFunc("/", userFile)
+	hr := hostrouter.New()
+	hr.Map(c.Host, base) 
+	hr.Map("*", sub) 
 
+	r.Mount("/", hr)
 	srv := &http.Server{
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  120 * time.Second,
 		Addr:         fmt.Sprintf(":%d", c.HttpPort),
-		Handler:      NewPrometheusMiddleware(reg, nil).WrapHandler("flounder", serveMux),
+		Handler:      r,
 	}
 	log.Fatal(srv.ListenAndServe())
 }

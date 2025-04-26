@@ -9,27 +9,24 @@ require (
 	git.sr.ht/~aw/gmi2html v0.1.4
 	git.sr.ht/~aw/gorilla-feeds v1.1.4
 	github.com/BurntSushi/toml v1.5.0
+	github.com/go-chi/chi/v5 v5.2.1
+	github.com/go-chi/hostrouter v0.3.0
+	github.com/go-chi/httplog/v2 v2.1.1
 	github.com/gorilla/sessions v1.4.0
 	github.com/mattn/go-sqlite3 v1.14.28
 	github.com/mitchellh/go-finger v0.0.0-20170709001451-be12f0ff8b97
 	github.com/pkg/sftp v1.13.9
-	github.com/prometheus/client_golang v1.22.0
 	golang.org/x/crypto v0.37.0
 	golang.org/x/time v0.11.0
 )
 
 require (
-	github.com/beorn7/perks v1.0.1 // indirect
-	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/gorilla/securecookie v1.1.2 // indirect
 	github.com/kr/fs v0.1.0 // indirect
-	github.com/kr/text v0.2.0 // indirect
-	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/prometheus/client_model v0.6.2 // indirect
-	github.com/prometheus/common v0.63.0 // indirect
-	github.com/prometheus/procfs v0.16.1 // indirect
+	github.com/kr/pretty v0.3.1 // indirect
+	github.com/rogpeppe/go-internal v1.10.0 // indirect
+	github.com/stretchr/testify v1.10.0 // indirect
 	golang.org/x/net v0.39.0 // indirect
 	golang.org/x/sys v0.32.0 // indirect
 	golang.org/x/text v0.24.0 // indirect
-	google.golang.org/protobuf v1.36.6 // indirect
 )
