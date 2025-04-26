@@ -17,12 +17,14 @@ import (
 
 	"git.sr.ht/~aw/gmi2html"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
+		"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	"github.com/go-chi/httplog/v2"
 	"github.com/go-chi/hostrouter"
+	"github.com/go-chi/httplog/v2"
 	"github.com/gorilla/sessions"
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/yarlson/chiprom"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -826,10 +828,11 @@ func runHTTPServer() {
 		ResponseHeaders: false,
 	})
 
-	r:= chi.NewRouter()
+	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.RequestID)
 	r.Use(httplog.RequestLogger(logger))
+	r.Use(chiprom.NewPatternMiddleware(""))
 
 	base := chi.NewRouter()
 	base.HandleFunc("/", rootHandler)
@@ -837,8 +840,8 @@ func runHTTPServer() {
 	base.HandleFunc("/me", myAccountHandler)
 	base.HandleFunc("/my_site/flounder-archive.zip", archiveHandler)
 	base.HandleFunc("/admin", adminHandler)
-	base.HandleFunc("/edit/", editFileHandler)
-	base.HandleFunc("/updates/", updatesHandler)
+	base.HandleFunc("/edit/{file}", editFileHandler)
+	base.HandleFunc("/updates/{username}", updatesHandler)
 	base.HandleFunc("/allusers", allUsersHandler)
 	base.HandleFunc("/upload", uploadFilesHandler)
 	base.Handle("/login", limit(http.HandlerFunc(loginHandler)))
@@ -847,6 +850,7 @@ func runHTTPServer() {
 	base.HandleFunc("/delete/", deleteFileHandler)
 	base.HandleFunc("/delete-account", deleteAccountHandler)
 	base.HandleFunc("/reset-password", resetPasswordHandler)
+	base.Handle("/metrics", promhttp.Handler())
 
 	// Used by Caddy
 	base.HandleFunc("/check-domain", checkDomainHandler)
@@ -858,8 +862,8 @@ func runHTTPServer() {
 	sub.HandleFunc("/", userFile)
 
 	hr := hostrouter.New()
-	hr.Map(c.Host, base) 
-	hr.Map("*", sub) 
+	hr.Map(c.Host, base)
+	hr.Map("*", sub)
 
 	r.Mount("/", hr)
 	srv := &http.Server{
