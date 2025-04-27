@@ -50,7 +50,7 @@ return strings.Replace(s, " ", "%20", -1)
 		return template.URL(u)
 	}
 	return ""
-}}).ParseFS(viewBundle, "templates/*.html", "templates/static/*")
+}}).ParseFS(viewBundle, "templates/*.html", "templates/*.gmi", "templates/static/*")
 	if err != nil {
 		panic(err)
 	}
@@ -95,18 +95,6 @@ func staticHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func rootHandler(w http.ResponseWriter, r *http.Request) {
-	// serve everything inside static directory
-	if r.URL.Path != "/" {
-		fileName := path.Join(c.TemplatesDirectory, "static", cleanPath(r.URL.Path))
-		_, err := os.Stat(fileName)
-		if err != nil {
-			renderDefaultError(w, http.StatusNotFound)
-			return
-		}
-		http.ServeFile(w, r, fileName) // TODO better error handling
-		return
-	}
-
 	user := getAuthUser(r)
 	indexFiles, err := getUpdatedFiles(user.IsAdmin, "")
 	if err != nil {

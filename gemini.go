@@ -16,8 +16,6 @@ import (
 	"git.sr.ht/~adnano/go-gemini/certificate"
 )
 
-var gt *template.Template
-
 func generateGemfeedPage(user string) string {
 	feed := generateFeedFromUser(user)
 	data := struct {
@@ -26,7 +24,7 @@ func generateGemfeedPage(user string) string {
 		FeedEntries []FeedEntry
 	}{c.Host, feed.Title, feed.Entries}
 	var buff bytes.Buffer
-	gt.ExecuteTemplate(&buff, "gemfeed.gmi", data)
+	t.ExecuteTemplate(&buff, "gemfeed.gmi", data)
 	return buff.String()
 }
 
@@ -44,7 +42,7 @@ func generateFolderPage(fullpath string) string {
 		Folder string
 		Files  []File
 	}{c.Host, getLocalPath(fullpath), renderedFiles}
-	err := gt.ExecuteTemplate(&buff, "folder.gmi", data)
+	err := t.ExecuteTemplate(&buff, "folder.gmi", data)
 	if err != nil {
 		log.Println(err)
 		return ""
@@ -126,16 +124,6 @@ var certificates = certificate.Store{}
 func runGeminiServer() {
 	log.Println("Starting gemini server")
 	var err error
-	gt = template.New("main").Funcs(template.FuncMap{
-		"urlencode": func(s string) string {
-			// Only need to escape spaces to make gemini links not break
-			return strings.Replace(s, " ", "%20", -1)
-		},
-	})
-	gt, err = gt.ParseGlob(path.Join(c.TemplatesDirectory, "*.gmi"))
-	if err != nil {
-		log.Fatal(err)
-	}
 	var server gmi.Server
 	server.ReadTimeout = 1 * time.Minute
 	server.WriteTimeout = 2 * time.Minute
