@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"html/template"
+	"embed"
 	"io"
 	"io/ioutil"
 	"log"
@@ -31,6 +32,30 @@ import (
 var t *template.Template
 var SessionStore *sessions.CookieStore
 
+//go:embed templates/* templates/static/*
+var viewBundle embed.FS
+
+func loadTemplates() *template.Template {
+	views, err := template.New("main").Funcs(
+template.FuncMap{
+"urlencode": func(s string) string {
+// Only need to escape spaces to make gemini links not break
+return strings.Replace(s, " ", "%20", -1)
+},
+
+"unixTime": time.Unix,
+"parent":   path.Dir, "hasSuffix": strings.HasSuffix,
+"safeGeminiURL": func(u string) template.URL {
+	if strings.HasPrefix(u, "gemini://") {
+		return template.URL(u)
+	}
+	return ""
+}}).ParseFS(viewBundle, "templates/*.html", "templates/static/*")
+	if err != nil {
+		panic(err)
+	}
+	return views
+}
 func renderDefaultError(w http.ResponseWriter, statusCode int) {
 	errorMsg := http.StatusText(statusCode)
 	renderError(w, errorMsg, statusCode)
@@ -62,6 +87,11 @@ func allUsersHandler(w http.ResponseWriter, r *http.Request) {
 	} else {
 		w.Write([]byte(strings.Join(allUsers, "\n")))
 	}
+}
+
+func staticHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "max-age=604800")
+	http.ServeFileFS(w, r, viewBundle, "templates/static"+r.URL.Path)
 }
 
 func rootHandler(w http.ResponseWriter, r *http.Request) {
@@ -807,26 +837,13 @@ func proxyGemini(w http.ResponseWriter, r *http.Request) {
 
 func runHTTPServer() {
 	log.Printf("Running http server with hostname %s on port %d.", c.Host, c.HttpPort)
-	var err error
-	t = template.New("main").Funcs(template.FuncMap{
-		"unixTime": time.Unix,
-		"parent":   path.Dir, "hasSuffix": strings.HasSuffix,
-		"safeGeminiURL": func(u string) template.URL {
-			if strings.HasPrefix(u, "gemini://") {
-				return template.URL(u)
-			}
-			return ""
-		}})
-	t, err = t.ParseGlob(path.Join(c.TemplatesDirectory, "*.html"))
-	if err != nil {
-		log.Fatal(err)
-	}
 	logger := httplog.NewLogger("fishbb", httplog.Options{
 		LogLevel:        slog.LevelDebug,
 		Concise:         true,
 		RequestHeaders:  false,
 		ResponseHeaders: false,
 	})
+	t = loadTemplates()
 
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
@@ -836,6 +853,11 @@ func runHTTPServer() {
 
 	base := chi.NewRouter()
 	base.HandleFunc("/", rootHandler)
+	// TODO make this just work 
+	base.HandleFunc("/style.css", staticHandler)
+	base.HandleFunc("/favicon.ico", staticHandler)
+	base.HandleFunc("/robots.txt", staticHandler)
+
 	base.HandleFunc("/my_site", mySiteHandler)
 	base.HandleFunc("/me", myAccountHandler)
 	base.HandleFunc("/my_site/flounder-archive.zip", archiveHandler)

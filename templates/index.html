@@ -5,7 +5,7 @@
 <br>
 <p>
 Welcome to {{.Config.SiteTitle}}, a <a href="/register">free</a> web interface for <a href="https://gemini.circumlunar.space/">Gemini</a> capsules. For more information and site updates, check out the <a href="//admin.{{$.Config.Host}}">admin page</a> and <a href="https://lists.sr.ht/~aw/flounder">list archive</a>.</p>
-<h2>Recently updated pages:</h2>
+<h2>Recently updated:</h2>
 {{ range .Files }}
 <div class="indent-wrap">
   <a href="//{{$.Config.Host}}/updates/{{.Creator}}" class='person-link'>
