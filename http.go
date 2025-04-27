@@ -56,6 +56,7 @@ return strings.Replace(s, " ", "%20", -1)
 	}
 	return views
 }
+
 func renderDefaultError(w http.ResponseWriter, statusCode int) {
 	errorMsg := http.StatusText(statusCode)
 	renderError(w, errorMsg, statusCode)
@@ -111,8 +112,7 @@ func rootHandler(w http.ResponseWriter, r *http.Request) {
 		AuthUser AuthUser
 		Files    []*File
 		Users    []string
-		IsZoe    bool
-	}{c, user, indexFiles, allUsers, user.Username == "zoe"}
+	}{c, user, indexFiles, allUsers}
 	err = t.ExecuteTemplate(w, "index.html", data)
 	if err != nil {
 		serverError(w, err)
