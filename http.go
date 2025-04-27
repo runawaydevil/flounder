@@ -847,7 +847,7 @@ func runHTTPServer() {
 	base.Handle("/login", limit(http.HandlerFunc(loginHandler)))
 	base.Handle("/register", limit(http.HandlerFunc(registerHandler)))
 	base.HandleFunc("/logout", logoutHandler)
-	base.HandleFunc("/delete/", deleteFileHandler)
+	base.HandleFunc("/delete/{file}", deleteFileHandler)
 	base.HandleFunc("/delete-account", deleteAccountHandler)
 	base.HandleFunc("/reset-password", resetPasswordHandler)
 	base.Handle("/metrics", promhttp.Handler())
