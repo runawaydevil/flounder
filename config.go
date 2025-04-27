@@ -10,16 +10,16 @@ const HiddenFolder = ".hidden"
 const GemlogFolder = "gemlog"
 
 type Config struct {
-	FilesDirectory     string
-	Host               string
-	SecretKey          string
-	DBFile             string
-	AnalyticsDBFile    string
-	GeminiCertStore    string
-	SMTPServer         string
-	SMTPUsername       string
-	SMTPPassword       string
-	HostKeyPath        string
+	FilesDirectory  string
+	Host            string
+	SecretKey       string
+	DBFile          string
+	AnalyticsDBFile string
+	GeminiCertStore string
+	SMTPServer      string
+	SMTPUsername    string
+	SMTPPassword    string
+	HostKeyPath     string
 
 	// Not From TOML
 	OkExtensions    []string

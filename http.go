@@ -2,9 +2,9 @@ package main
 
 import (
 	"bytes"
+	"embed"
 	"fmt"
 	"html/template"
-	"embed"
 	"io"
 	"io/ioutil"
 	"log"
@@ -13,18 +13,19 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"strconv"
 	"strings"
 	"time"
 
 	"git.sr.ht/~aw/gmi2html"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
-		"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/hostrouter"
 	"github.com/go-chi/httplog/v2"
 	"github.com/gorilla/sessions"
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/yarlson/chiprom"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -37,24 +38,44 @@ var viewBundle embed.FS
 
 func loadTemplates() *template.Template {
 	views, err := template.New("main").Funcs(
-template.FuncMap{
-"urlencode": func(s string) string {
-// Only need to escape spaces to make gemini links not break
-return strings.Replace(s, " ", "%20", -1)
-},
+		template.FuncMap{
+			"urlencode": func(s string) string {
+				// Only need to escape spaces to make gemini links not break
+				return strings.Replace(s, " ", "%20", -1)
+			},
 
-"unixTime": time.Unix,
-"parent":   path.Dir, "hasSuffix": strings.HasSuffix,
-"safeGeminiURL": func(u string) template.URL {
-	if strings.HasPrefix(u, "gemini://") {
-		return template.URL(u)
-	}
-	return ""
-}}).ParseFS(viewBundle, "templates/*.html", "templates/*.gmi", "templates/static/*")
+			"unixTime": time.Unix,
+			"parent":   path.Dir, "hasSuffix": strings.HasSuffix,
+			"safeGeminiURL": func(u string) template.URL {
+				if strings.HasPrefix(u, "gemini://") {
+					return template.URL(u)
+				}
+				return ""
+			}}).ParseFS(viewBundle, "templates/*.html", "templates/*.gmi", "templates/static/*")
 	if err != nil {
 		panic(err)
 	}
 	return views
+}
+
+func serveHTML(w http.ResponseWriter, r *http.Request, name string, info map[string]any) {
+	info["Config"] = c
+	info["AuthUser"] = getAuthUser(r)
+	err := t.ExecuteTemplate(w, name+".html", info)
+	if err != nil {
+		w.Write([]byte("<h1>TEMPLATE ERROR</h1>"))
+	}
+}
+
+func errorPage(w http.ResponseWriter, r *http.Request, code int, message string) {
+	tmpl := make(map[string]any)
+	w.WriteHeader(code)
+	tmpl["Error"] = strconv.Itoa(code) + " " + http.StatusText(code) + " " + message
+	serveHTML(w, r, "error", tmpl)
+}
+
+func newServerError(w http.ResponseWriter, r *http.Request, err error) {
+	errorPage(w, r, http.StatusInternalServerError, "")
 }
 
 func renderDefaultError(w http.ResponseWriter, statusCode int) {
@@ -99,25 +120,19 @@ func rootHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	indexFiles, err := getUpdatedFiles(user.IsAdmin, "")
 	if err != nil {
-		serverError(w, err)
+		newServerError(w,r, err)
 		return
 	}
 	allUsers, err := getActiveUserNames(false)
 	if err != nil {
-		serverError(w, err)
+		newServerError(w,r, err)
 		return
 	}
-	data := struct {
-		Config   Config
-		AuthUser AuthUser
-		Files    []*File
-		Users    []string
-	}{c, user, indexFiles, allUsers}
-	err = t.ExecuteTemplate(w, "index.html", data)
-	if err != nil {
-		serverError(w, err)
-		return
-	}
+	tmpl := make(map[string]any)
+	tmpl["Files"] = indexFiles
+	tmpl["Users"] = allUsers
+	serveHTML(w,r,"index",tmpl)
+
 }
 
 func updatesHandler(w http.ResponseWriter, r *http.Request) {
@@ -162,17 +177,10 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
-	data := struct {
-		Config   Config
-		AuthUser AuthUser
-		User     string
-		Files    []*File
-	}{c, authUser, username, files}
-	err = t.ExecuteTemplate(w, "updates.html", data)
-	if err != nil {
-		serverError(w, err)
-		return
-	}
+	tmpl := make(map[string]any)
+	tmpl["Files"] = files
+	tmpl["User"] = username
+	serveHTML(w,r,"updates",tmpl)
 }
 
 func editFileHandler(w http.ResponseWriter, r *http.Request) {
@@ -439,17 +447,9 @@ func archiveHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 func loginHandler(w http.ResponseWriter, r *http.Request) {
+	tmpl := map[string]any{}
 	if r.Method == "GET" {
-		// show page
-		data := struct {
-			Error  string
-			Config Config
-		}{"", c}
-		err := t.ExecuteTemplate(w, "login.html", data)
-		if err != nil {
-			serverError(w, err)
-			return
-		}
+		serveHTML(w,r,"login", tmpl)
 	} else if r.Method == "POST" {
 		r.ParseForm()
 		name := strings.ToLower(r.Form.Get("username"))
@@ -464,16 +464,9 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/my_site", http.StatusSeeOther)
 			return
 		} else {
-			data := struct {
-				Error  string
-				Config Config
-			}{err.Error(), c}
+			tmpl["Error"] = err.Error()
 			w.WriteHeader(401)
-			err := t.ExecuteTemplate(w, "login.html", data)
-			if err != nil {
-				serverError(w, err)
-				return
-			}
+			serveHTML(w,r,"login", tmpl)
 		}
 	}
 }
@@ -498,16 +491,9 @@ const ok = "-0123456789abcdefghijklmnopqrstuvwxyz"
 var bannedUsernames = []string{"www", "proxy", "mtg", "lists", "grafana"}
 
 func registerHandler(w http.ResponseWriter, r *http.Request) {
+	tmpl := map[string]any{}
 	if r.Method == "GET" {
-		data := struct {
-			Errors []string
-			Config Config
-		}{nil, c}
-		err := t.ExecuteTemplate(w, "register.html", data)
-		if err != nil {
-			serverError(w, err)
-			return
-		}
+		serveHTML(w,r,"register", tmpl)
 	} else if r.Method == "POST" {
 		r.ParseForm()
 		email := strings.ToLower(r.Form.Get("email"))
@@ -584,16 +570,9 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 		renderDefaultError(w, http.StatusInternalServerError)
 		return
 	}
-	data := struct {
-		Users    []User
-		AuthUser AuthUser
-		Config   Config
-	}{allUsers, user, c}
-	err = t.ExecuteTemplate(w, "admin.html", data)
-	if err != nil {
-		serverError(w, err)
-		return
-	}
+	tmpl := map[string]any{}
+	tmpl["Users"] = allUsers
+	serveHTML(w,r,"admin",tmpl)
 }
 
 // Server a user's file
@@ -841,7 +820,7 @@ func runHTTPServer() {
 
 	base := chi.NewRouter()
 	base.HandleFunc("/", rootHandler)
-	// TODO make this just work 
+	// TODO make this just work
 	base.HandleFunc("/style.css", staticHandler)
 	base.HandleFunc("/favicon.ico", staticHandler)
 	base.HandleFunc("/robots.txt", staticHandler)
