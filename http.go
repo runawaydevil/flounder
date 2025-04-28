@@ -797,11 +797,6 @@ func checkDomainHandler(w http.ResponseWriter, r *http.Request) {
 	http.Error(w, "Not Found", 404)
 }
 
-func proxyGemini(w http.ResponseWriter, r *http.Request) {
-	errorMsg := "proxy.flounder.online has been deprecated. Consider using another gemini proxy"
-	renderError(w, errorMsg, 410)
-}
-
 func runHTTPServer() {
 	log.Printf("Running http server with hostname %s on port %d.", c.Host, c.HttpPort)
 	logger := httplog.NewLogger("fishbb", httplog.Options{
@@ -839,7 +834,6 @@ func runHTTPServer() {
 	base.HandleFunc("/delete/*", deleteFileHandler)
 	base.HandleFunc("/delete-account", deleteAccountHandler)
 	base.HandleFunc("/reset-password", resetPasswordHandler)
-	base.Handle("/metrics", promhttp.Handler())
 
 	// Used by Caddy
 	base.HandleFunc("/check-domain", checkDomainHandler)
@@ -855,6 +849,7 @@ func runHTTPServer() {
 	hr.Map("*", sub)
 
 	r.Mount("/", hr)
+	r.Handle("/metrics", promhttp.Handler())
 	srv := &http.Server{
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
