@@ -839,7 +839,7 @@ func runHTTPServer() {
 	base.HandleFunc("/check-domain", checkDomainHandler)
 
 	// admin commands
-	base.HandleFunc("/admin/user/", adminUserHandler)
+	base.HandleFunc("/admin/user/*", adminUserHandler)
 
 	sub := chi.NewRouter()
 	sub.HandleFunc("/*", userFile)

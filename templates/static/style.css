@@ -20,7 +20,7 @@
 
 body {
   max-width: 72ch;
-  padding: 2ch;
+  padding: 1ch;
   margin: auto;
   font-family: "Roboto", Helvetica, Arial, Sans-serif;
   word-wrap: break-word;
@@ -182,8 +182,24 @@ blockquote {
   body {
     font-size: 16px
   }
-  input[type="text"], input[type="password"], textarea {
+  input[type="text"], input[type="password"] {
+    font-size: 1.2rem;
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  input[type="submit"] {
+    font-size: 1.2rem;
+    padding: 0.3rem;
+    margin-top: 0.3rem;
+  }
+
+
+  textarea {
     font-size: 1rem;
+    box-sizing: border-box;
   }
 
   blockquote {
