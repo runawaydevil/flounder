@@ -72,7 +72,7 @@ func fileFromPath(fullPath string) File {
 		Name:        getLocalPath(fullPath),
 		Creator:     path.Base(creatorFolder),
 		UpdatedTime: updatedTime,
-		TimeAgo:     timeago(&updatedTime),
+		TimeAgo:     timeago(updatedTime),
 		Host:        c.Host,
 	}
 

@@ -43,6 +43,7 @@ func loadTemplates() *template.Template {
 				return strings.Replace(s, " ", "%20", -1)
 			},
 
+			"timeago": timeago,
 			"unixTime": time.Unix,
 			"parent":   path.Dir, "hasSuffix": strings.HasSuffix,
 			"safeGeminiURL": func(u string) template.URL {
@@ -708,6 +709,12 @@ func resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func aboutHandler(w http.ResponseWriter, r *http.Request) {
+	tmpl := make(map[string]any)
+	tmpl["StartTime"] = StartTime
+	serveHTML(w, r, "about", tmpl)
+}
+
 func adminUserHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	if r.Method == "POST" {
@@ -793,6 +800,7 @@ func runHTTPServer() {
 	base.HandleFunc("/delete/*", deleteFileHandler)
 	base.HandleFunc("/delete-account", deleteAccountHandler)
 	base.HandleFunc("/reset-password", resetPasswordHandler)
+	base.HandleFunc("/about", aboutHandler)
 
 	// Used by Caddy
 	base.HandleFunc("/check-domain", checkDomainHandler)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"flag"
+	"time"
 	"net/http"
 
 	"log"
@@ -13,12 +14,14 @@ import (
 
 var c Config // global var to hold static configuration
 var Debug string // debug mode
+var StartTime time.Time
 
 var BuildCommit string // version
 
 func main() {
 	configPath := flag.String("c", "flounder.toml", "path to config file") // doesnt work atm
 	flag.Parse()
+	StartTime = time.Now()
 	var err error
 	c, err = getConfig(*configPath)
 	c.BuildCommit = BuildCommit

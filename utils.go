@@ -101,8 +101,8 @@ func isGemini(filename string) bool {
 
 const solarYearSecs = 31556926
 
-func timeago(t *time.Time) string {
-	d := time.Since(*t)
+func timeago(t time.Time) string {
+	d := time.Since(t)
 	var metric string
 	var amount int
 	if d.Seconds() < 60 {
