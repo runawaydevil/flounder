@@ -13,7 +13,6 @@ import (
 	"net/url"
 	"os"
 	"path"
-	"strconv"
 	"strings"
 	"time"
 
@@ -76,41 +75,24 @@ func serveHTML(w http.ResponseWriter, r *http.Request, name string, info map[str
 func errorPage(w http.ResponseWriter, r *http.Request, code int, message string) {
 	tmpl := make(map[string]any)
 	w.WriteHeader(code)
-	tmpl["Error"] = strconv.Itoa(code) + " " + http.StatusText(code) + " " + message
+	tmpl["StatusCode"] = code
+	tmpl["HTTPError"] = http.StatusText(code) 
+	tmpl["ErrorDetail"] = message
 	serveHTML(w, r, "error", tmpl)
 }
 
-func newServerError(w http.ResponseWriter, r *http.Request, err error) {
+func serverError(w http.ResponseWriter, r *http.Request, err error) {
 	errorPage(w, r, http.StatusInternalServerError, "")
 }
 
-func renderDefaultError(w http.ResponseWriter, statusCode int) {
-	errorMsg := http.StatusText(statusCode)
-	renderError(w, errorMsg, statusCode)
-}
-
-func serverError(w http.ResponseWriter, err error) {
-	log.Print(err)
-	renderDefaultError(w, 500)
-}
-
-func renderError(w http.ResponseWriter, errorMsg string, statusCode int) {
-	data := struct {
-		StatusCode int
-		ErrorMsg   string
-		Config     Config
-	}{statusCode, errorMsg, c}
-	w.WriteHeader(statusCode)
-	err := t.ExecuteTemplate(w, "error.html", data)
-	if err != nil { // Shouldn't happen probably
-		http.Error(w, errorMsg, statusCode)
-	}
+func forbiddenError(w http.ResponseWriter, r *http.Request) {
+	errorPage(w, r, http.StatusForbidden, "")
 }
 
 func allUsersHandler(w http.ResponseWriter, r *http.Request) {
 	allUsers, err := getActiveUserNames(true)
 	if err != nil {
-		serverError(w, err)
+		serverError(w, r, err)
 		return
 	} else {
 		w.Write([]byte(strings.Join(allUsers, "\n")))
@@ -126,12 +108,12 @@ func rootHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	indexFiles, err := getUpdatedFiles(user.IsAdmin, "")
 	if err != nil {
-		newServerError(w,r, err)
+		serverError(w,r, err)
 		return
 	}
 	allUsers, err := getActiveUserNames(false)
 	if err != nil {
-		newServerError(w,r, err)
+		serverError(w,r, err)
 		return
 	}
 	tmpl := make(map[string]any)
@@ -151,7 +133,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 		// build atom feed
 		files, err := getUpdatedFiles(authUser.IsAdmin, username)
 		if err != nil {
-			serverError(w, err)
+			serverError(w, r, err)
 			return
 		}
 		baseURL := "//" + username + "." + c.Host
@@ -170,7 +152,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		res, err := feed.ToAtom()
 		if err != nil {
-			serverError(w, err)
+			serverError(w, r, err)
 			return
 		}
 		io.Copy(w, strings.NewReader(res))
@@ -180,7 +162,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	files, err := getUpdatedFiles(authUser.IsAdmin, username)
 	if err != nil {
-		serverError(w, err)
+		serverError(w, r, err)
 		return
 	}
 	tmpl := make(map[string]any)
@@ -192,7 +174,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 func editFileHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	if !user.LoggedIn {
-		renderDefaultError(w, http.StatusForbidden)
+		forbiddenError(w,r)
 		return
 	}
 	fileName := cleanPath(r.URL.Path[len("/edit/"):])
@@ -212,8 +194,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		fileBytes = bytes.Trim(fileBytes, "\xef\xbb\xbf") // Remove BOM
 		err := checkIfValidFile(user.Username, filePath, fileBytes)
 		if err != nil {
-			log.Println(err)
-			renderError(w, err.Error(), http.StatusBadRequest)
+			errorPage(w, r, http.StatusBadRequest,  err.Error())
 			return
 		}
 		sfl := getSchemedFlounderLinkLines(strings.NewReader(fileText))
@@ -228,15 +209,14 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		newName := cleanPath(r.Form.Get("rename"))
 		err = checkIfValidFile(user.Username, newName, fileBytes)
 		if err != nil {
-			log.Println(err)
-			renderError(w, err.Error(), http.StatusBadRequest)
+			errorPage(w, r, http.StatusBadRequest,  err.Error())
 			return
 		}
 		if isText { // Cant edit binary files here
 			err = ioutil.WriteFile(filePath, fileBytes, 0644)
 			if err != nil {
-				log.Println(err)
-				renderError(w, err.Error(), http.StatusBadRequest)
+				errorPage(w, r, http.StatusBadRequest,  err.Error())
+				return
 			}
 		}
 		if newName != fileName {
@@ -251,8 +231,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 
 	err := checkIfValidFile(user.Username, filePath, nil)
 	if err != nil {
-		log.Println(err)
-		renderError(w, err.Error(), http.StatusBadRequest)
+		errorPage(w, r, http.StatusBadRequest,  err.Error())
 		return
 	}
 	// Create directories if dne
@@ -266,7 +245,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		fileBytes, err = ioutil.ReadAll(f)
 	}
 	if err != nil {
-		serverError(w, err)
+		serverError(w, r, err)
 		return
 	}
 	data := struct {
@@ -284,7 +263,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		string(fileBytes), c, user, c.Host, isText, isGemini(fileName), strings.HasPrefix(fileName, "gemlog"), alert, warnings}
 	err = t.ExecuteTemplate(w, "edit_file.html", data)
 	if err != nil {
-		serverError(w, err)
+		serverError(w, r, err)
 		return
 	}
 }
@@ -293,14 +272,14 @@ func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {
 		user := getAuthUser(r)
 		if !user.LoggedIn {
-			renderDefaultError(w, http.StatusForbidden)
+			forbiddenError(w,r)
 			return
 		}
 		r.ParseMultipartForm(10 << 6) // why does this not work
 		file, fileHeader, err := r.FormFile("file")
 		if err != nil {
 			log.Println(err)
-			renderError(w, "No file selected. Please go back and select a file.", http.StatusBadRequest)
+			errorPage(w,r,http.StatusBadRequest, "No file selected. Please go back and select a file.")
 			return
 		}
 		fileName := cleanPath(fileHeader.Filename)
@@ -308,15 +287,14 @@ func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 		dest, _ := ioutil.ReadAll(file)
 		err = checkIfValidFile(user.Username, fileName, dest)
 		if err != nil {
-			log.Println(err)
-			renderError(w, err.Error(), http.StatusBadRequest)
+			errorPage(w,r, http.StatusBadRequest,err.Error())
 			return
 		}
 		destPath := path.Join(c.FilesDirectory, user.Username, fileName)
 
 		f, err := os.OpenFile(destPath, os.O_WRONLY|os.O_CREATE, 0644)
 		if err != nil {
-			serverError(w, err)
+			serverError(w, r, err)
 			return
 		}
 		defer f.Close()
@@ -348,7 +326,7 @@ func getAuthUser(r *http.Request) AuthUser {
 func mySiteHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	if !user.LoggedIn {
-		renderDefaultError(w, http.StatusForbidden)
+		forbiddenError(w,r)
 		return
 	}
 	// check auth
@@ -365,7 +343,7 @@ func myAccountHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	authUser := user.Username
 	if !user.LoggedIn {
-		renderDefaultError(w, http.StatusForbidden)
+		forbiddenError(w,r)
 		return
 	}
 	me, _ := getUserByName(user.Username)
@@ -434,14 +412,14 @@ func myAccountHandler(w http.ResponseWriter, r *http.Request) {
 func archiveHandler(w http.ResponseWriter, r *http.Request) {
 	authUser := getAuthUser(r)
 	if !authUser.LoggedIn {
-		renderDefaultError(w, http.StatusForbidden)
+		forbiddenError(w,r)
 		return
 	}
 	if r.Method == "GET" {
 		userFolder := getUserDirectory(authUser.Username)
 		err := zipit(userFolder, w)
 		if err != nil {
-			serverError(w, err)
+			serverError(w, r, err)
 			return
 		}
 
@@ -517,7 +495,7 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), 8) // TODO handle error
 		if err != nil {
-			serverError(w, err)
+			serverError(w, r, err)
 			return
 		}
 		reference := r.Form.Get("reference")
@@ -548,7 +526,7 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 func deleteFileHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	if !user.LoggedIn {
-		renderDefaultError(w, http.StatusForbidden)
+		forbiddenError(w,r)
 		return
 	}
 	filePath := safeGetFilePath(user.Username, r.URL.Path[len("/delete/"):])
@@ -561,13 +539,12 @@ func deleteFileHandler(w http.ResponseWriter, r *http.Request) {
 func adminHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	if !user.IsAdmin {
-		renderDefaultError(w, http.StatusForbidden)
+		forbiddenError(w,r)
 		return
 	}
 	allUsers, err := getUsers()
 	if err != nil {
-		log.Println(err)
-		renderDefaultError(w, http.StatusInternalServerError)
+		serverError(w,r,err)
 		return
 	}
 	tmpl := map[string]any{}
@@ -590,7 +567,7 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 	}
 	unescaped, err := url.QueryUnescape(r.URL.Path)
 	if err != nil {
-		serverError(w, err)
+		serverError(w, r, err)
 		return
 	}
 	p := cleanPath(unescaped)
@@ -606,7 +583,7 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if strings.HasPrefix(p, "/"+HiddenFolder) {
-		renderDefaultError(w, http.StatusForbidden)
+		forbiddenError(w,r)
 		return
 	}
 	if r.URL.Path == "/gemlog/atom.xml" && os.IsNotExist(err) {
@@ -639,7 +616,7 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if geminiContent == "" && os.IsNotExist(err) {
-		renderDefaultError(w, http.StatusNotFound)
+		errorPage(w, r, http.StatusNotFound, "")
 		return
 	}
 	// Dumb content negotiation
@@ -669,7 +646,7 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 		buff := bytes.NewBuffer([]byte{})
 		err = t.ExecuteTemplate(buff, "user_page.html", data)
 		if err != nil {
-			serverError(w, err)
+			serverError(w, r, err)
 			return
 		}
 		breader := bytes.NewReader(buff.Bytes())
@@ -687,8 +664,7 @@ func deleteAccountHandler(w http.ResponseWriter, r *http.Request) {
 		if validate == user.Username {
 			err := deleteUser(user.Username)
 			if err != nil {
-				log.Println(err)
-				renderDefaultError(w, http.StatusInternalServerError)
+				serverError(w,r,err)
 				return
 			}
 			logoutHandler(w, r)
@@ -708,7 +684,7 @@ func resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" {
 		err := t.ExecuteTemplate(w, "reset_pass.html", data)
 		if err != nil {
-			serverError(w, err)
+			serverError(w, r, err)
 			return
 		}
 	} else if r.Method == "POST" {
@@ -725,12 +701,12 @@ func resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 			if err == nil {
 				hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password1), 8)
 				if err != nil {
-					serverError(w, err)
+					serverError(w, r, err)
 					return
 				}
 				_, err = DB.Exec("update user set password_hash = ? where username = ?", hashedPassword, user.Username)
 				if err != nil {
-					serverError(w, err)
+					serverError(w, r, err)
 					return
 				}
 				log.Printf("User %s reset password", user.Username)
@@ -742,7 +718,7 @@ func resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		err := t.ExecuteTemplate(w, "reset_pass.html", data)
 		if err != nil {
-			serverError(w, err)
+			serverError(w, r, err)
 			return
 		}
 	}
@@ -752,12 +728,12 @@ func adminUserHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	if r.Method == "POST" {
 		if !user.IsAdmin {
-			renderDefaultError(w, http.StatusForbidden)
+			forbiddenError(w,r)
 			return
 		}
 		components := strings.Split(r.URL.Path, "/")
 		if len(components) < 5 {
-			renderError(w, "Invalid action", http.StatusBadRequest)
+			errorPage(w, r, http.StatusBadRequest,  "Invalid Action")
 			return
 		}
 		userName := components[3]
@@ -768,7 +744,7 @@ func adminUserHandler(w http.ResponseWriter, r *http.Request) {
 		} else if action == "impersonate" {
 			if user.ImpersonatingUser != "" {
 				// Don't allow nested impersonation
-				renderError(w, "Cannot nest impersonation, log out from impersonated user first.", 400)
+				errorPage(w, r, http.StatusBadRequest,  "Cannot nest impersonation")
 				return
 			}
 			session, _ := SessionStore.Get(r, "cookie-session")
@@ -780,8 +756,7 @@ func adminUserHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if err != nil {
-			log.Println(err)
-			renderDefaultError(w, http.StatusInternalServerError)
+			serverError(w,r,err)
 			return
 		}
 		http.Redirect(w, r, "/admin", http.StatusSeeOther)
