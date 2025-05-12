@@ -60,9 +60,15 @@ func loadTemplates() *template.Template {
 
 func serveHTML(w http.ResponseWriter, r *http.Request, name string, info map[string]any) {
 	info["Config"] = c
-	info["AuthUser"] = getAuthUser(r)
+	info["BuildCommit"] = BuildCommit
+	user := getAuthUser(r)
+	// me, _ := getUserByName(user.Username)
+	info["AuthUser"] = user
+	// TODO consolidate
+	// info["MyUser"] = me
 	err := t.ExecuteTemplate(w, name+".html", info)
 	if err != nil {
+		slog.Error("server error", err)
 		w.Write([]byte("<h1>TEMPLATE ERROR</h1>"))
 	}
 }
@@ -456,13 +462,12 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 		password := r.Form.Get("password")
 		username, isAdmin, err := checkLogin(name, password)
 		if err == nil {
-			log.Println("logged in")
 			session, _ := SessionStore.Get(r, "cookie-session")
+			// TODO replace with uid
 			session.Values["auth_user"] = username
 			session.Values["admin"] = isAdmin
 			session.Save(r, w)
 			http.Redirect(w, r, "/my_site", http.StatusSeeOther)
-			return
 		} else {
 			tmpl["Error"] = err.Error()
 			w.WriteHeader(401)

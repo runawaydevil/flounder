@@ -11,6 +11,7 @@ const GemlogFolder = "gemlog"
 
 type Config struct {
 	FilesDirectory  string
+	BuildCommit string
 	Host            string
 	SecretKey       string
 	DBFile          string

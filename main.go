@@ -2,6 +2,7 @@ package main
 
 import (
 	"flag"
+	// "net/http"
 
 	"log"
 	"os"
@@ -12,11 +13,14 @@ import (
 
 var c Config // global var to hold static configuration
 
+var BuildCommit string // version
+
 func main() {
 	configPath := flag.String("c", "flounder.toml", "path to config file") // doesnt work atm
 	flag.Parse()
 	var err error
 	c, err = getConfig(*configPath)
+	c.BuildCommit = BuildCommit
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -26,6 +30,9 @@ func main() {
 
 	cookie := generateCookieKeyIfDNE()
 	SessionStore = sessions.NewCookieStore(cookie)
+	// debug mode
+	// SessionStore.Options.Secure = false
+	// SessionStore.Options.SameSite = http.SameSiteLaxMode
 	// load domains in memory
 	refreshDomainMap()
 
