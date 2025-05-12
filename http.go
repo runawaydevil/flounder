@@ -62,7 +62,7 @@ func serveHTML(w http.ResponseWriter, r *http.Request, name string, info map[str
 	info["Config"] = c
 	info["BuildCommit"] = BuildCommit
 	user := getAuthUser(r)
-	// me, _ := getUserByName(user.Username)
+	// me, _ := getUserByName(user.username)
 	info["AuthUser"] = user
 	// TODO consolidate
 	// info["MyUser"] = me
@@ -353,15 +353,12 @@ func mySiteHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	// check auth
 	userFolder := getUserDirectory(user.Username)
+	// TODO error
 	files, _ := getMyFilesRecursive(userFolder, user.Username)
-	currentDate := time.Now().Format("2006-01-02")
-	data := struct {
-		Config      Config
-		Files       []File
-		AuthUser    AuthUser
-		CurrentDate string
-	}{c, files, user, currentDate}
-	_ = t.ExecuteTemplate(w, "my_site.html", data)
+	tmpl := map[string]any{}
+	tmpl["Files"] = files
+	tmpl["CurrentDate"] = time.Now().Format("2006-01-02")
+	serveHTML(w,r,"my_site", tmpl)
 }
 
 func myAccountHandler(w http.ResponseWriter, r *http.Request) {
@@ -380,12 +377,10 @@ func myAccountHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	data := pageData{c, user, me, nil}
 
+	tmpl := map[string]any{}
 	if r.Method == "GET" {
-		err := t.ExecuteTemplate(w, "me.html", data)
-		if err != nil {
-			serverError(w, err)
-			return
-		}
+		serveHTML(w,r,"me", tmpl)
+		return
 	} else if r.Method == "POST" {
 		r.ParseForm()
 		newUsername := r.Form.Get("username")
