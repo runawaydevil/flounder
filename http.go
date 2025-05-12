@@ -506,19 +506,13 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if len(errors) > 0 {
-			data := struct {
-				Config Config
-				Errors []string
-			}{c, errors}
+			tmpl["Errors"] = errors
 			w.WriteHeader(400)
-			t.ExecuteTemplate(w, "register.html", data)
+			serveHTML(w,r,"register", tmpl)
 		} else {
-			data := struct {
-				Config  Config
-				Message string
-				Title   string
-			}{c, "Registration complete! The server admin will approve your request before you can log in.", "Registration Complete"}
-			t.ExecuteTemplate(w, "message.html", data)
+			tmpl["Message"] = "Registration complete! The server admin will approve your request before you can log in."
+			tmpl["Title"] = "Registration Complete"
+			serveHTML(w,r,"message", tmpl)
 		}
 	}
 }
