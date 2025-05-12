@@ -2,7 +2,7 @@ package main
 
 import (
 	"flag"
-	// "net/http"
+	"net/http"
 
 	"log"
 	"os"
@@ -12,6 +12,7 @@ import (
 )
 
 var c Config // global var to hold static configuration
+var Debug string // debug mode
 
 var BuildCommit string // version
 
@@ -30,9 +31,10 @@ func main() {
 
 	cookie := generateCookieKeyIfDNE()
 	SessionStore = sessions.NewCookieStore(cookie)
-	// debug mode
-	// SessionStore.Options.Secure = false
-	// SessionStore.Options.SameSite = http.SameSiteLaxMode
+	if Debug  == "debug" {
+		SessionStore.Options.Secure = false
+		SessionStore.Options.SameSite = http.SameSiteLaxMode
+	}
 	// load domains in memory
 	refreshDomainMap()
 

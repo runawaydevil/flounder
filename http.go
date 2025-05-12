@@ -62,10 +62,10 @@ func serveHTML(w http.ResponseWriter, r *http.Request, name string, info map[str
 	info["Config"] = c
 	info["BuildCommit"] = BuildCommit
 	user := getAuthUser(r)
-	// me, _ := getUserByName(user.username)
+	me, _ := getUserByName(user.Username)
 	info["AuthUser"] = user
 	// TODO consolidate
-	// info["MyUser"] = me
+	info["MyUser"] = me
 	err := t.ExecuteTemplate(w, name+".html", info)
 	if err != nil {
 		slog.Error("server error", err)
