@@ -144,16 +144,6 @@ func getUserByName(username string) (*User, error) {
 	return &user, nil
 }
 
-func countUsers() (int, error) {
-	var c  int
-	row := DB.QueryRow("SELECT count(1) FROM user")
-	err := row.Scan(&c)
-	if err != nil {
-		return 0, err
-	}
-	return c, nil
-}
-
 func getUsers() ([]User, error) {
 	rows, err := DB.Query(`SELECT username, email, active, admin, created_at, reference, domain from user ORDER BY created_at DESC`)
 	if err != nil {

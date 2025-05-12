@@ -24,8 +24,6 @@ import (
 	"github.com/go-chi/httplog/v2"
 	"github.com/gorilla/sessions"
 	_ "github.com/mattn/go-sqlite3"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/yarlson/chiprom"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -785,7 +783,6 @@ func runHTTPServer() {
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.RequestID)
 	r.Use(httplog.RequestLogger(logger))
-	r.Use(chiprom.NewPatternMiddleware(""))
 
 	base := chi.NewRouter()
 	base.HandleFunc("/", rootHandler)
@@ -824,7 +821,6 @@ func runHTTPServer() {
 	hr.Map("*", sub)
 
 	r.Mount("/", hr)
-	r.Handle("/metrics", promhttp.Handler())
 	srv := &http.Server{
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
