@@ -712,6 +712,14 @@ func resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 func aboutHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl := make(map[string]any)
 	tmpl["StartTime"] = StartTime
+	var c  int
+	row := DB.QueryRow("SELECT count(1) FROM user where active is true")
+	err := row.Scan(&c)
+	if err != nil {
+		serverError(w,r,err)
+		return
+	}
+	tmpl["UserCount"] = c
 	serveHTML(w, r, "about", tmpl)
 }
 

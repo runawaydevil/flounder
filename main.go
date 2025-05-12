@@ -24,7 +24,10 @@ func main() {
 	StartTime = time.Now()
 	var err error
 	c, err = getConfig(*configPath)
-	c.BuildCommit = BuildCommit
+	if BuildCommit != "" {
+		BuildCommit = BuildCommit[:7]
+		c.BuildCommit = BuildCommit
+	}
 	if err != nil {
 		log.Fatal(err)
 	}
