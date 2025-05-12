@@ -184,7 +184,6 @@ func activateUser(username string) error {
 		// TODO verify 1 row updated
 		return err
 	}
-	log.Println("Activated user", username)
 	baseIndex := fmt.Sprintf("# Welcome to %s!\n\n", c.SiteTitle) +
 		`## About
 Welcome to an ultra-lightweight platform for making and sharing small websites. You can get started by editing this page -- remove this content and replace it with whatever you like! It will be live at <your-name>.` + c.Host + ` -- You can go there right now to see what this page currently looks like. Here is a link to a page which will give you more information about using this site:

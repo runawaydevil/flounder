@@ -171,6 +171,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 	serveHTML(w,r,"updates",tmpl)
 }
 
+// TODO clean up this crapola
 func editFileHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	if !user.LoggedIn {
