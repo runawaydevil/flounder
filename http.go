@@ -676,26 +676,19 @@ func deleteAccountHandler(w http.ResponseWriter, r *http.Request) {
 
 func resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
-	data := struct {
-		Config   Config
-		AuthUser AuthUser
-		Error    string
-	}{c, user, ""}
+	tmpl := make(map[string]any)
 	if r.Method == "GET" {
-		err := t.ExecuteTemplate(w, "reset_pass.html", data)
-		if err != nil {
-			serverError(w, r, err)
-			return
-		}
+		serveHTML(w, r, "reset_pass", tmpl)
+		return
 	} else if r.Method == "POST" {
 		r.ParseForm()
 		enteredCurrPass := r.Form.Get("password")
 		password1 := r.Form.Get("new_password1")
 		password2 := r.Form.Get("new_password2")
 		if password1 != password2 {
-			data.Error = "New passwords do not match"
+			tmpl["Error"] = "New passwords do not match"
 		} else if len(password1) < 6 {
-			data.Error = "Password is too short"
+			tmpl["Error"] = "Password is too short"
 		} else {
 			err := checkAuth(user.Username, enteredCurrPass)
 			if err == nil {
@@ -713,14 +706,10 @@ func resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 				http.Redirect(w, r, "/me", http.StatusSeeOther)
 				return
 			} else {
-				data.Error = "That's not your current password"
+				tmpl["Error"] = "That's not your current password"
 			}
 		}
-		err := t.ExecuteTemplate(w, "reset_pass.html", data)
-		if err != nil {
-			serverError(w, r, err)
-			return
-		}
+		serveHTML(w, r, "reset_pass", tmpl)
 	}
 }
 
