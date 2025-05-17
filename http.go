@@ -796,6 +796,7 @@ func runHTTPServer() {
 	base.HandleFunc("/my_site/flounder-archive.zip", archiveHandler)
 	base.HandleFunc("/admin", adminHandler)
 	base.HandleFunc("/edit/*", editFileHandler)
+	base.HandleFunc("/updates/{username}/*", updatesHandler)
 	base.HandleFunc("/updates/{username}", updatesHandler)
 	base.HandleFunc("/allusers", allUsersHandler)
 	base.HandleFunc("/upload", uploadFilesHandler)
