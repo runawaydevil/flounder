@@ -8,6 +8,7 @@ require (
 	git.sr.ht/~adnano/go-gemini v0.2.6
 	git.sr.ht/~aw/gmi2html v0.1.4
 	git.sr.ht/~aw/gorilla-feeds v1.1.4
+	git.sr.ht/~aw/rrdmetrics v0.0.0-20250517222905-6a94ac6de30d
 	github.com/BurntSushi/toml v1.5.0
 	github.com/go-chi/chi/v5 v5.2.1
 	github.com/go-chi/hostrouter v0.3.0
@@ -26,6 +27,7 @@ require (
 	github.com/kr/pretty v0.3.1 // indirect
 	github.com/rogpeppe/go-internal v1.10.0 // indirect
 	github.com/stretchr/testify v1.10.0 // indirect
+	github.com/ziutek/rrd v0.0.4 // indirect
 	golang.org/x/net v0.39.0 // indirect
 	golang.org/x/sys v0.32.0 // indirect
 	golang.org/x/text v0.24.0 // indirect

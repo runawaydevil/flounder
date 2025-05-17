@@ -19,6 +19,7 @@ import (
 	"git.sr.ht/~aw/gmi2html"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
 	"github.com/go-chi/chi/v5"
+	"git.sr.ht/~aw/rrdmetrics"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/hostrouter"
 	"github.com/go-chi/httplog/v2"
@@ -779,7 +780,12 @@ func runHTTPServer() {
 	})
 	t = loadTemplates()
 
+	rrd, err := rrdmetrics.NewCollector("test.rrd")
+	if err != nil {
+		log.Fatal(err)
+	}
 	r := chi.NewRouter()
+	r.Use(rrd.Middleware)
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.RequestID)
 	r.Use(httplog.RequestLogger(logger))
