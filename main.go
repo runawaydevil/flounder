@@ -12,6 +12,8 @@ import (
 	"github.com/gorilla/sessions"
 )
 
+//go:debug http2server=0
+
 var c Config // global var to hold static configuration
 var Debug string // debug mode
 var StartTime time.Time
