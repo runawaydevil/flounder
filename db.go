@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/rand"
+	mrand "math/rand"
 	"database/sql"
 	"fmt"
 	"io"
@@ -45,6 +46,17 @@ func checkLogin(name string, password string) (int, error) {
 	} else {
 		return id, fmt.Errorf("Invalid password")
 	}
+}
+
+var letterRunes = []rune("abcdefgh0123456789")
+
+func randStringRunes(n int) string {
+    b := make([]rune, n)
+    for i := range b {
+		// TODO crypto rand
+        b[i] = letterRunes[mrand.Intn(len(letterRunes))]
+    }
+    return string(b)
 }
 
 type File struct { // also folders

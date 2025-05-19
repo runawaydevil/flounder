@@ -685,6 +685,15 @@ func adminUserHandler(w http.ResponseWriter, r *http.Request) {
 			err = activateUser(userName)
 		} else if action == "delete" {
 			err = deleteUser(userName)
+		} else if action == "reset-password" {
+			newpass := 	randStringRunes(10)
+			hashedPassword, err := bcrypt.GenerateFromPassword([]byte(newpass), 8)
+			if err != nil {
+				serverError(w, r, err)
+				return
+			}
+			_, err = DB.Exec("update user set password_hash = ? where username = ?", hashedPassword, userName)
+			http.Redirect(w,r, "/admin?pw=" + newpass, http.StatusSeeOther)
 		}
 		if err != nil {
 			serverError(w,r,err)

@@ -18,7 +18,13 @@
   value="delete"
 />
 </form>
-{{ if not .Active }}
+<form action="/admin/user/{{.Username}}/reset-password" method="POST" class="inline">
+<input
+  class="button"
+  type="submit"
+  value="reset-password"
+/>
+</form>{{ if not .Active }}
 <p>
 <form action="/admin/user/{{.Username}}/activate" method="POST" class="inline">
 <input

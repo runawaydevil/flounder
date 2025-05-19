@@ -4,6 +4,7 @@ import (
 	"flag"
 	"time"
 	"net/http"
+	"math/rand"
 
 	"log"
 	"os"
@@ -19,6 +20,10 @@ var Debug string // debug mode
 var StartTime time.Time
 
 var BuildCommit string // version
+
+func init() {
+    rand.Seed(time.Now().UnixNano())
+}
 
 func main() {
 	configPath := flag.String("c", "flounder.toml", "path to config file") // doesnt work atm
