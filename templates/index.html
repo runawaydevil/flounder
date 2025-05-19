@@ -3,6 +3,9 @@
 {{template "nav.html" .}}
 <br>
 <p>
+{{ if and  .AuthUser ( not .AuthUser.Active) }}
+<em>Your account is not yet active. Please wait, or reach out to alex if you need help.</em><br><br>
+{{ end }}
 Welcome to {{.Config.SiteTitle}}, a <a href="/register">free</a> web interface for <a href="https://geminiprotocol.net/">Gemini</a> capsules. For more information and site updates, check out the <a href="//admin.{{$.Config.Host}}">admin page</a> and <a href="https://lists.sr.ht/~aw/flounder">list archive</a>.</p>
 <h2>Recently updated:</h2>
 {{ range .Files }}

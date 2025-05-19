@@ -28,29 +28,22 @@ func initializeDB() {
 	createTablesIfDNE()
 }
 
-// returns nil if login OK, err otherwise
-// log in with email or username
-func checkLogin(name string, password string) (string, bool, error) {
-	row := DB.QueryRow("SELECT username, password_hash, active, admin FROM user where username = $1 OR email = $1", name)
+func checkLogin(name string, password string) (int, error) {
+	row := DB.QueryRow("SELECT id, password_hash FROM user where username = $1 OR email = $1", name)
 	var db_password []byte
-	var username string
-	var active bool
-	var isAdmin bool
-	err := row.Scan(&username, &db_password, &active, &isAdmin)
+	var id int 
+	err := row.Scan(&id, &db_password)
 	if err != nil {
 		if strings.Contains(err.Error(), "no rows") {
-			return username, isAdmin, fmt.Errorf("Username or email '" + name + "' does not exist")
+			return id, fmt.Errorf("Username or email '" + name + "' does not exist")
 		} else {
-			return username, isAdmin, err
+			return id, err
 		}
 	}
-	if db_password != nil && !active {
-		return username, isAdmin, fmt.Errorf("Your account is not active yet. Pending admin approval")
-	}
 	if bcrypt.CompareHashAndPassword(db_password, []byte(password)) == nil {
-		return username, isAdmin, nil
+		return id, nil
 	} else {
-		return username, isAdmin, fmt.Errorf("Invalid password")
+		return id, fmt.Errorf("Invalid password")
 	}
 }
 
@@ -134,11 +127,20 @@ func refreshDomainMap() error {
 	}
 	return nil
 }
+func getUserByID(id int) (*User, error) {
+	var user User
+	row := DB.QueryRow(`SELECT id, username, email, active, admin, reference, domain from user WHERE id = ?`, id)
+	err := row.Scan(&user.ID, &user.Username, &user.Email, &user.Active, &user.Admin, &user.Reference, &user.Domain)
+	if err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
 
 func getUserByName(username string) (*User, error) {
 	var user User
-	row := DB.QueryRow(`SELECT id, username, email, active, admin, created_at, reference, domain from user WHERE username = ?`, username)
-	err := row.Scan(&user.ID, &user.Username, &user.Email, &user.Active, &user.Admin, &user.CreatedAt, &user.Reference, &user.Domain)
+	row := DB.QueryRow(`SELECT id, username, email, active, admin, reference, domain from user WHERE username = ?`, username)
+	err := row.Scan(&user.ID, &user.Username, &user.Email, &user.Active, &user.Admin, &user.Reference, &user.Domain)
 	if err != nil {
 		return nil, err
 	}
@@ -199,15 +201,6 @@ Have fun!`
 	os.Mkdir(path.Join(c.FilesDirectory, username), os.ModePerm)
 	ioutil.WriteFile(path.Join(c.FilesDirectory, username, "index.gmi"), []byte(baseIndex), 0644)
 	os.Mkdir(path.Join(c.FilesDirectory, username), os.ModePerm)
-	if c.SMTPUsername != "" {
-		// TODO move into work queue
-		SendEmail(email, fmt.Sprintf("Welcome to %s!", c.SiteTitle), fmt.Sprintf(`
-Hi %s, Welcome to %s! You can now log into your account at
-https://%s/login -- For more information about
-using this site, check out https://admin.flounder.online/
-
-Let me know if you have any questions, and have fun!`, username, c.SiteTitle, c.Host))
-	}
 	return nil
 }
 func renameUser(oldUsername string, newUsername string) error {

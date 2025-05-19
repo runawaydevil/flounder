@@ -17,9 +17,6 @@ type Config struct {
 	DBFile          string
 	AnalyticsDBFile string
 	GeminiCertStore string
-	SMTPServer      string
-	SMTPUsername    string
-	SMTPPassword    string
 	HostKeyPath     string
 
 	// Not From TOML

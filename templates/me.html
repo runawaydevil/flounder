@@ -16,13 +16,13 @@
   </div>
   <div>
     <label for="email">Email</label><br>
-    <input id="email" name="email" size="32" type="text" value="{{.MyUser.Email}}" />
+    <input id="email" name="email" size="32" type="text" value="{{.AuthUser.Email}}" />
   </div>
   <div>
     <details>
       <summary><label for="domain">Custom domain</label></summary>
-	  <em>Custom domains are being deprecated and will only be maintained on a case-by-case basis.</em>
-    <input id="domain" name="domain" size="32" type="text" value="{{.MyUser.Domain}}" readonly /> 
+	  <em>Custom domains are being deprecated and will only be maintained on a case-by-case basis.</em><br>
+    <input id="domain" name="domain" size="32" type="text" value="{{.AuthUser.Domain}}" readonly /> 
     </details>
   </div>
   <div class="error">{{ range .Errors}}{{.}}<br>{{end}} </div>

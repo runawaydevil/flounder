@@ -127,7 +127,7 @@ func runSFTPServer() {
 			if isOkUsername(c.User()) != nil { // extra check, probably unnecessary
 				return nil, fmt.Errorf("Invalid username")
 			}
-			_, _, err := checkLogin(c.User(), string(pass))
+			_, err := checkLogin(c.User(), string(pass))
 			// TODO maybe give admin extra permissions?
 			if err != nil {
 				return nil, fmt.Errorf("password rejected for %q", c.User())

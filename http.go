@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"embed"
 	"fmt"
 	"html/template"
@@ -61,10 +62,7 @@ func serveHTML(w http.ResponseWriter, r *http.Request, name string, info map[str
 	info["Config"] = c
 	info["BuildCommit"] = BuildCommit
 	user := getAuthUser(r)
-	me, _ := getUserByName(user.Username)
 	info["AuthUser"] = user
-	// TODO consolidate
-	info["MyUser"] = me
 	err := t.ExecuteTemplate(w, name+".html", info)
 	if err != nil {
 		slog.Error("server error", err)
@@ -106,7 +104,11 @@ func staticHandler(w http.ResponseWriter, r *http.Request) {
 
 func rootHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
-	indexFiles, err := getUpdatedFiles(user.IsAdmin, "")
+	var admin bool
+	if user != nil {
+		admin = user.Admin
+	}
+	indexFiles, err := getUpdatedFiles(admin, "")
 	if err != nil {
 		serverError(w,r, err)
 		return
@@ -127,11 +129,15 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 	// user
 	authUser := getAuthUser(r)
 	var username string
+	var admin bool
+	if authUser != nil {
+		admin = authUser.Admin
+	}
 	if strings.HasSuffix(r.URL.Path, "atom.xml") {
 		username = cleanPath(r.URL.Path[len("/updates/") : len(r.URL.Path)-len("atom.xml")])[1:]
 		w.Header().Set("Content-Type", "application/atom+xml")
 		// build atom feed
-		files, err := getUpdatedFiles(authUser.IsAdmin, username)
+		files, err := getUpdatedFiles(admin, username)
 		if err != nil {
 			serverError(w, r, err)
 			return
@@ -160,7 +166,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 	} else {
 		username = cleanPath(r.URL.Path[len("/updates/"):])[1:]
 	}
-	files, err := getUpdatedFiles(authUser.IsAdmin, username)
+	files, err := getUpdatedFiles(admin, username)
 	if err != nil {
 		serverError(w, r, err)
 		return
@@ -174,10 +180,6 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 // TODO clean up this crapola
 func editFileHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
-	if !user.LoggedIn {
-		forbiddenError(w,r)
-		return
-	}
 	fileName := cleanPath(r.URL.Path[len("/edit/"):])
 	filePath := path.Join(c.FilesDirectory, user.Username, fileName)
 	isText := isTextFile(filePath)
@@ -253,7 +255,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		FileName string
 		FileText string
 		Config   Config
-		AuthUser AuthUser
+		AuthUser User
 		Host     string
 		IsText   bool
 		IsGemini bool
@@ -261,7 +263,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		Alert    string
 		Warnings []string
 	}{fileName[1:], // remove starting slash
-		string(fileBytes), c, user, c.Host, isText, isGemini(fileName), strings.HasPrefix(fileName, "gemlog"), alert, warnings}
+		string(fileBytes), c, *user, c.Host, isText, isGemini(fileName), strings.HasPrefix(fileName, "gemlog"), alert, warnings}
 	err = t.ExecuteTemplate(w, "edit_file.html", data)
 	if err != nil {
 		serverError(w, r, err)
@@ -272,10 +274,6 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {
 		user := getAuthUser(r)
-		if !user.LoggedIn {
-			forbiddenError(w,r)
-			return
-		}
 		r.ParseMultipartForm(10 << 6) // why does this not work
 		file, fileHeader, err := r.FormFile("file")
 		if err != nil {
@@ -304,36 +302,8 @@ func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/my_site", http.StatusSeeOther)
 }
 
-type AuthUser struct {
-	LoggedIn          bool
-	ID int
-	Username          string
-	IsAdmin           bool
-	ImpersonatingUser string // used if impersonating
-}
-
-func getAuthUser(r *http.Request) AuthUser {
-	session, _ := SessionStore.Get(r, "cookie-session")
-	user, ok := session.Values["auth_user"].(string)
-	impers, _ := session.Values["impersonating_user"].(string)
-	isAdmin, _ := session.Values["admin"].(bool)
-	// TODO store this in cookie
-	// u, _ := getUserByName(user)
-	return AuthUser{
-		LoggedIn:          ok,
-		// ID: u.ID,
-		Username:          user,
-		IsAdmin:           isAdmin,
-		ImpersonatingUser: impers,
-	}
-}
-
 func mySiteHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
-	if !user.LoggedIn {
-		forbiddenError(w,r)
-		return
-	}
 	// check auth
 	userFolder := getUserDirectory(user.Username)
 	// TODO error
@@ -347,18 +317,15 @@ func mySiteHandler(w http.ResponseWriter, r *http.Request) {
 func myAccountHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	authUser := user.Username
-	if !user.LoggedIn {
-		forbiddenError(w,r)
-		return
-	}
-	me, _ := getUserByName(user.Username)
+	// TODO cleanup
+	me := user
 	type pageData struct {
 		Config   Config
-		AuthUser AuthUser
+		AuthUser User
 		MyUser   *User
 		Errors   []string
 	}
-	data := pageData{c, user, me, nil}
+	data := pageData{c, *user, me, nil}
 
 	tmpl := map[string]any{}
 	if r.Method == "GET" {
@@ -398,16 +365,12 @@ func myAccountHandler(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				log.Println(err)
 				errors = append(errors, "Could not rename user")
-			} else {
-				session, _ := SessionStore.Get(r, "cookie-session")
-				session.Values["auth_user"] = newUsername
-				session.Save(r, w)
-			}
+			} 
 		}
 		// reset auth
 		user = getAuthUser(r)
 		data.Errors = errors
-		data.AuthUser = user
+		data.AuthUser = *user
 		data.MyUser.Email = newEmail
 		data.MyUser.Domain = newDomain
 		_ = t.ExecuteTemplate(w, "me.html", data)
@@ -416,10 +379,6 @@ func myAccountHandler(w http.ResponseWriter, r *http.Request) {
 
 func archiveHandler(w http.ResponseWriter, r *http.Request) {
 	authUser := getAuthUser(r)
-	if !authUser.LoggedIn {
-		forbiddenError(w,r)
-		return
-	}
 	if r.Method == "GET" {
 		userFolder := getUserDirectory(authUser.Username)
 		err := zipit(userFolder, w)
@@ -438,14 +397,12 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 		r.ParseForm()
 		name := strings.ToLower(r.Form.Get("username"))
 		password := r.Form.Get("password")
-		username, isAdmin, err := checkLogin(name, password)
+		uid, err := checkLogin(name, password)
 		if err == nil {
 			session, _ := SessionStore.Get(r, "cookie-session")
-			// TODO replace with uid
-			session.Values["auth_user"] = username
-			session.Values["admin"] = isAdmin
+			session.Values["uid"] = uid
 			session.Save(r, w)
-			http.Redirect(w, r, "/my_site", http.StatusSeeOther)
+			http.Redirect(w, r, "/", http.StatusSeeOther)
 		} else {
 			tmpl["Error"] = err.Error()
 			w.WriteHeader(401)
@@ -456,14 +413,7 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {
 	session, _ := SessionStore.Get(r, "cookie-session")
-	impers, ok := session.Values["impersonating_user"].(string)
-	if ok {
-		session.Values["auth_user"] = impers
-		session.Values["impersonating_user"] = nil // TODO expire this automatically
-		// session.Values["admin"] = nil // TODO fix admin
-	} else {
-		session.Options.MaxAge = -1
-	}
+	session.Options.MaxAge = -1
 	session.Save(r, w)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
@@ -471,7 +421,7 @@ func logoutHandler(w http.ResponseWriter, r *http.Request) {
 const ok = "-0123456789abcdefghijklmnopqrstuvwxyz"
 
 // TODO improve this
-var bannedUsernames = []string{"www", "proxy", "mtg", "lists", "grafana"}
+var bannedUsernames = []string{"www", "lists", "metrics"}
 
 func registerHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl := map[string]any{}
@@ -524,10 +474,6 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 
 func deleteFileHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
-	if !user.LoggedIn {
-		forbiddenError(w,r)
-		return
-	}
 	filePath := safeGetFilePath(user.Username, r.URL.Path[len("/delete/"):])
 	if r.Method == "POST" {
 		os.Remove(filePath) // TODO handle error
@@ -537,7 +483,7 @@ func deleteFileHandler(w http.ResponseWriter, r *http.Request) {
 
 func adminHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
-	if !user.IsAdmin {
+	if !user.Admin {
 		forbiddenError(w,r)
 		return
 	}
@@ -729,7 +675,7 @@ func aboutHandler(w http.ResponseWriter, r *http.Request) {
 func adminUserHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	if r.Method == "POST" {
-		if !user.IsAdmin {
+		if !user.Admin {
 			forbiddenError(w,r)
 			return
 		}
@@ -743,20 +689,7 @@ func adminUserHandler(w http.ResponseWriter, r *http.Request) {
 		var err error
 		if action == "activate" {
 			err = activateUser(userName)
-		} else if action == "impersonate" {
-			if user.ImpersonatingUser != "" {
-				// Don't allow nested impersonation
-				errorPage(w, r, http.StatusBadRequest,  "Cannot nest impersonation")
-				return
-			}
-			session, _ := SessionStore.Get(r, "cookie-session")
-			session.Values["auth_user"] = userName
-			session.Values["impersonating_user"] = user.Username
-			session.Save(r, w)
-			log.Printf("User %s impersonated %s", user.Username, userName)
-			http.Redirect(w, r, "/", http.StatusSeeOther)
-			return
-		}
+		} 
 		if err != nil {
 			serverError(w,r,err)
 			return
@@ -772,6 +705,39 @@ func checkDomainHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Error(w, "Not Found", 404)
+}
+
+type keytype struct{}
+var authkey keytype
+
+func UserChecker(handler http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		session, _ := SessionStore.Get(r, "cookie-session")
+		id, _ := session.Values["uid"].(int)
+		user, err := getUserByID(id)
+		if err != nil {
+		}
+		ctx := context.WithValue(r.Context(), authkey, user)
+		fmt.Println(user)
+		r = r.WithContext(ctx)
+		handler.ServeHTTP(w,r)
+	})
+}
+
+func LoginRequired(handler http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u := getAuthUser(r)
+		if u == nil || !u.Active {
+			forbiddenError(w,r)
+			return
+		}
+		handler.ServeHTTP(w,r)
+	})
+}
+
+func getAuthUser(r *http.Request) *User {
+	user, _ := r.Context().Value(authkey).(*User)
+	return user
 }
 
 func runHTTPServer() {
@@ -795,30 +761,34 @@ func runHTTPServer() {
 	r.Use(httplog.RequestLogger(logger))
 
 	base := chi.NewRouter()
+	base.Use(UserChecker)
 	base.HandleFunc("/", rootHandler)
 	// TODO make this just work
 	base.HandleFunc("/style.css", staticHandler)
 	base.HandleFunc("/favicon.ico", staticHandler)
 	base.HandleFunc("/robots.txt", staticHandler)
-
-	base.HandleFunc("/my_site", mySiteHandler)
-	base.HandleFunc("/me", myAccountHandler)
-	base.HandleFunc("/my_site/flounder-archive.zip", archiveHandler)
-	base.HandleFunc("/admin", adminHandler)
-	base.HandleFunc("/edit/*", editFileHandler)
-	// TODO split out -- requires flash
-	// base.HandleFunc("/save-file", saveFileHandler)
-	base.HandleFunc("/updates/{username}/*", updatesHandler)
-	base.HandleFunc("/updates/{username}", updatesHandler)
-	base.HandleFunc("/allusers", allUsersHandler)
-	base.HandleFunc("/upload", uploadFilesHandler)
-	base.Handle("/login", limit(http.HandlerFunc(loginHandler)))
-	base.Handle("/register", limit(http.HandlerFunc(registerHandler)))
-	base.HandleFunc("/logout", logoutHandler)
-	base.HandleFunc("/delete/*", deleteFileHandler)
-	base.HandleFunc("/delete-account", deleteAccountHandler)
-	base.HandleFunc("/reset-password", resetPasswordHandler)
 	base.HandleFunc("/about", aboutHandler)
+	base.Group(func(r chi.Router) {
+		r.Use(LoginRequired)
+		r.HandleFunc("/my_site", mySiteHandler)
+		r.HandleFunc("/me", myAccountHandler)
+		r.HandleFunc("/my_site/flounder-archive.zip", archiveHandler)
+		r.HandleFunc("/admin", adminHandler)
+		r.HandleFunc("/edit/*", editFileHandler)
+		// TODO split out -- requires flash
+		// base.HandleFunc("/save-file", saveFileHandler)
+		r.HandleFunc("/upload", uploadFilesHandler)
+		r.HandleFunc("/delete/*", deleteFileHandler)
+		r.HandleFunc("/delete-account", deleteAccountHandler)
+		r.HandleFunc("/reset-password", resetPasswordHandler)
+	})
+
+	r.HandleFunc("/logout", logoutHandler)
+	r.HandleFunc("/allusers", allUsersHandler)
+	r.HandleFunc("/updates/{username}", updatesHandler)
+	r.HandleFunc("/updates/{username}/*", updatesHandler)
+	r.Handle("/login", limit(http.HandlerFunc(loginHandler)))
+	r.Handle("/register", limit(http.HandlerFunc(registerHandler)))
 
 	// Used by Caddy
 	base.HandleFunc("/check-domain", checkDomainHandler)
