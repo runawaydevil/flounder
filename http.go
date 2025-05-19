@@ -80,6 +80,7 @@ func errorPage(w http.ResponseWriter, r *http.Request, code int, message string)
 }
 
 func serverError(w http.ResponseWriter, r *http.Request, err error) {
+	fmt.Println(err)
 	errorPage(w, r, http.StatusInternalServerError, "")
 }
 
@@ -184,6 +185,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 	filePath := path.Join(c.FilesDirectory, user.Username, fileName)
 	isText := isTextFile(filePath)
 	alert := ""
+	var fileID int
 	var warnings []string
 	if r.Method == "POST" {
 		// get post body
@@ -251,24 +253,16 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		serverError(w, r, err)
 		return
 	}
-	data := struct {
-		FileName string
-		FileText string
-		Config   Config
-		AuthUser User
-		Host     string
-		IsText   bool
-		IsGemini bool
-		IsGemlog bool
-		Alert    string
-		Warnings []string
-	}{fileName[1:], // remove starting slash
-		string(fileBytes), c, *user, c.Host, isText, isGemini(fileName), strings.HasPrefix(fileName, "gemlog"), alert, warnings}
-	err = t.ExecuteTemplate(w, "edit_file.html", data)
-	if err != nil {
-		serverError(w, r, err)
-		return
-	}
+	var tmpl = make(map[string]any)
+	tmpl["FileID"] = fileID
+	tmpl["FileName"] = fileName[1:]
+	tmpl["FileText"] = string(fileBytes)
+	tmpl["IsText"] = isText
+	tmpl["IsGemini"] = isGemini(fileName)
+	tmpl["IsGemlog"] = strings.HasPrefix(fileName, "gemlog")
+	tmpl["Alert"] = alert
+	tmpl["Warnings"] = warnings
+	serveHTML(w,r,"edit_file", tmpl)
 }
 
 func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
@@ -689,7 +683,9 @@ func adminUserHandler(w http.ResponseWriter, r *http.Request) {
 		var err error
 		if action == "activate" {
 			err = activateUser(userName)
-		} 
+		} else if action == "delete" {
+			err = deleteUser(userName)
+		}
 		if err != nil {
 			serverError(w,r,err)
 			return
@@ -718,7 +714,6 @@ func UserChecker(handler http.Handler) http.Handler {
 		if err != nil {
 		}
 		ctx := context.WithValue(r.Context(), authkey, user)
-		fmt.Println(user)
 		r = r.WithContext(ctx)
 		handler.ServeHTTP(w,r)
 	})
