@@ -783,12 +783,12 @@ func runHTTPServer() {
 		r.HandleFunc("/reset-password", resetPasswordHandler)
 	})
 
-	r.HandleFunc("/logout", logoutHandler)
-	r.HandleFunc("/allusers", allUsersHandler)
-	r.HandleFunc("/updates/{username}", updatesHandler)
-	r.HandleFunc("/updates/{username}/*", updatesHandler)
-	r.Handle("/login", limit(http.HandlerFunc(loginHandler)))
-	r.Handle("/register", limit(http.HandlerFunc(registerHandler)))
+	base.HandleFunc("/logout", logoutHandler)
+	base.HandleFunc("/allusers", allUsersHandler)
+	base.HandleFunc("/updates/{username}", updatesHandler)
+	base.HandleFunc("/updates/{username}/*", updatesHandler)
+	base.Handle("/login", limit(http.HandlerFunc(loginHandler)))
+	base.Handle("/register", limit(http.HandlerFunc(registerHandler)))
 
 	// Used by Caddy
 	base.HandleFunc("/check-domain", checkDomainHandler)
