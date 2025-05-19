@@ -79,6 +79,7 @@ func fileFromPath(fullPath string) File {
 }
 
 type User struct {
+	ID int
 	Username  string
 	Email     string
 	Active    bool
@@ -136,8 +137,8 @@ func refreshDomainMap() error {
 
 func getUserByName(username string) (*User, error) {
 	var user User
-	row := DB.QueryRow(`SELECT username, email, active, admin, created_at, reference, domain from user WHERE username = ?`, username)
-	err := row.Scan(&user.Username, &user.Email, &user.Active, &user.Admin, &user.CreatedAt, &user.Reference, &user.Domain)
+	row := DB.QueryRow(`SELECT id, username, email, active, admin, created_at, reference, domain from user WHERE username = ?`, username)
+	err := row.Scan(&user.ID, &user.Username, &user.Email, &user.Active, &user.Admin, &user.CreatedAt, &user.Reference, &user.Domain)
 	if err != nil {
 		return nil, err
 	}
@@ -325,6 +326,39 @@ func getMyFilesRecursive(p string, creator string) ([]File, error) {
 		result = append(result, f)
 	}
 	return result, nil
+}
+
+func newFile(authorid int, name string, content []byte) error {
+	_, err := DB.Exec("insert into files(authorid,name,content) values (?,?,?)",authorid,name,content)
+	return err
+}
+
+func updateFile(id, name, content string) error {
+	_, err := DB.Exec("update file set name=?, content=? where id = ?)",name, content, id)
+	return err
+}
+
+type FileDB struct {
+	ID int
+	AuthorID int
+	Name string
+	Content []byte
+	Created time.Time
+	Updated time.Time
+}
+func getFileByID(id int) (*FileDB, error) {
+	var f FileDB
+	row := DB.QueryRow("select id,authorid,name,content,created,updated where id = ?",id)
+	err := row.Scan(&f.ID, &f.AuthorID, &f.Name, &f.Content, &f.Created, &f.Updated)
+	if err != nil {
+		return nil, err
+	}
+	return &f, nil
+}
+
+// TODO
+func getFileByName(author, name string) (File, error) {
+	return File{}, nil
 }
 
 func createTablesIfDNE() {

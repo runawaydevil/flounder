@@ -306,6 +306,7 @@ func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 
 type AuthUser struct {
 	LoggedIn          bool
+	ID int
 	Username          string
 	IsAdmin           bool
 	ImpersonatingUser string // used if impersonating
@@ -316,8 +317,11 @@ func getAuthUser(r *http.Request) AuthUser {
 	user, ok := session.Values["auth_user"].(string)
 	impers, _ := session.Values["impersonating_user"].(string)
 	isAdmin, _ := session.Values["admin"].(bool)
+	// TODO store this in cookie
+	// u, _ := getUserByName(user)
 	return AuthUser{
 		LoggedIn:          ok,
+		// ID: u.ID,
 		Username:          user,
 		IsAdmin:           isAdmin,
 		ImpersonatingUser: impers,
@@ -802,6 +806,8 @@ func runHTTPServer() {
 	base.HandleFunc("/my_site/flounder-archive.zip", archiveHandler)
 	base.HandleFunc("/admin", adminHandler)
 	base.HandleFunc("/edit/*", editFileHandler)
+	// TODO split out -- requires flash
+	// base.HandleFunc("/save-file", saveFileHandler)
 	base.HandleFunc("/updates/{username}/*", updatesHandler)
 	base.HandleFunc("/updates/{username}", updatesHandler)
 	base.HandleFunc("/allusers", allUsersHandler)
