@@ -1,7 +1,7 @@
 {{template "header" .}}
 <h1>About Flounder</h1>
 <p>Flounder was started in 2020 and is <a href="https://git.sr.ht/~aw/flounder">Open source</a></p>
-<p>Last restart {{timeago .StartTime}} running commit {{.BuildCommit}}</p>
+<p>Last restart {{timeago .StartTime}} running commit <a href="https://git.sr.ht/~aw/flounder/commit/{{.BuildCommit}}">{{.BuildCommit}}</a></p>
 <p>Flounder has {{.UserCount}} <a href="/allusers">users</a></p>
 <a href="/">Home</a>
 {{template "footer" .}}
