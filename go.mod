@@ -8,7 +8,7 @@ require (
 	git.sr.ht/~adnano/go-gemini v0.2.6
 	git.sr.ht/~aw/gmi2html v0.1.4
 	git.sr.ht/~aw/gorilla-feeds v1.1.4
-	git.sr.ht/~aw/rrdmetrics v0.0.0-20250519154919-2a919fd411f1
+	git.sr.ht/~aw/rrdmetrics v0.0.0-20250521033916-af1355d4557b
 	github.com/BurntSushi/toml v1.5.0
 	github.com/go-chi/chi/v5 v5.2.1
 	github.com/go-chi/hostrouter v0.3.0
