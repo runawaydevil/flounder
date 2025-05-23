@@ -754,10 +754,7 @@ func runHTTPServer() {
 	})
 	t = loadTemplates()
 
-	rrd, err := rrdmetrics.NewCollector("test.rrd")
-	if err != nil {
-		log.Fatal(err)
-	}
+	rrd := rrdmetrics.NewCollector("test.rrd", 60)
 	r := chi.NewRouter()
 	r.Use(rrd.Middleware)
 	r.Use(middleware.Recoverer)
@@ -814,6 +811,10 @@ func runHTTPServer() {
 		IdleTimeout:  120 * time.Second,
 		Addr:         fmt.Sprintf(":%d", c.HttpPort),
 		Handler:      r,
+	}
+	err := rrd.RegisterMetrics()
+	if err != nil {
+		log.Fatal(err)
 	}
 	log.Fatal(srv.ListenAndServe())
 }

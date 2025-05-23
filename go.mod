@@ -8,7 +8,7 @@ require (
 	git.sr.ht/~adnano/go-gemini v0.2.6
 	git.sr.ht/~aw/gmi2html v0.1.4
 	git.sr.ht/~aw/gorilla-feeds v1.1.4
-	git.sr.ht/~aw/rrdmetrics v0.0.0-20250521033916-af1355d4557b
+	git.sr.ht/~aw/rrdmetrics v0.0.0-20250523042554-c5c04fb55ec2
 	github.com/BurntSushi/toml v1.5.0
 	github.com/go-chi/chi/v5 v5.2.1
 	github.com/go-chi/hostrouter v0.3.0
@@ -22,6 +22,7 @@ require (
 )
 
 require (
+	github.com/alexwennerberg/rrd v0.0.0-20250523034431-0a0c1035d1b7 // indirect
 	github.com/gorilla/securecookie v1.1.2 // indirect
 	github.com/kr/fs v0.1.0 // indirect
 	github.com/kr/pretty v0.3.1 // indirect

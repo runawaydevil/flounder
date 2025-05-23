@@ -6,8 +6,12 @@ git.sr.ht/~aw/gorilla-feeds v1.1.4 h1:bL78pZ1DtHEhumHK0iWQi30uwEkWtetMfnyt9TFcdl
 git.sr.ht/~aw/gorilla-feeds v1.1.4/go.mod h1:VLpbtNDEWoaJKU41Crj6r3ChvlqYvBm56c0O6IM457g=
 git.sr.ht/~aw/rrdmetrics v0.0.0-20250521033916-af1355d4557b h1:bmgOZt9Kt8fshXZYxJkx9EmkOYOE6aiOL8lWTWh5fis=
 git.sr.ht/~aw/rrdmetrics v0.0.0-20250521033916-af1355d4557b/go.mod h1:hiEmdmPljzaM647DzNMpoQm6l063lnVPOq8qg8l1Xtg=
+git.sr.ht/~aw/rrdmetrics v0.0.0-20250523042554-c5c04fb55ec2 h1:agW983GIqorY3aT1p2SyDE7Bev61C3LjdEiCPzD9qng=
+git.sr.ht/~aw/rrdmetrics v0.0.0-20250523042554-c5c04fb55ec2/go.mod h1:b7URcG1x/1BHI+WzJhR/Sh4Hqnr7sO7l83WXS1AYGuo=
 github.com/BurntSushi/toml v1.5.0 h1:W5quZX/G/csjUnuI8SUYlsHs9M38FC7znL0lIO+DvMg=
 github.com/BurntSushi/toml v1.5.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
+github.com/alexwennerberg/rrd v0.0.0-20250523034431-0a0c1035d1b7 h1:8mesUOu+ku++t5sqgnHsJaRp8sUToWfkjMeRIZP7cv4=
+github.com/alexwennerberg/rrd v0.0.0-20250523034431-0a0c1035d1b7/go.mod h1:bmhy/qrjGBEKV1LgNv8auvgxhnl1XDV2Ki9LjPVAerA=
 github.com/creack/pty v1.1.9/go.mod h1:oKZEueFk5CKHvIhNR5MUki03XCEU+Q6VDXinZuGJ33E=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
