@@ -8,6 +8,12 @@ git.sr.ht/~aw/rrdmetrics v0.0.0-20250521033916-af1355d4557b h1:bmgOZt9Kt8fshXZYx
 git.sr.ht/~aw/rrdmetrics v0.0.0-20250521033916-af1355d4557b/go.mod h1:hiEmdmPljzaM647DzNMpoQm6l063lnVPOq8qg8l1Xtg=
 git.sr.ht/~aw/rrdmetrics v0.0.0-20250523042554-c5c04fb55ec2 h1:agW983GIqorY3aT1p2SyDE7Bev61C3LjdEiCPzD9qng=
 git.sr.ht/~aw/rrdmetrics v0.0.0-20250523042554-c5c04fb55ec2/go.mod h1:b7URcG1x/1BHI+WzJhR/Sh4Hqnr7sO7l83WXS1AYGuo=
+git.sr.ht/~aw/rrdmetrics v0.0.0-20250523044233-c9d50ce959ec h1:tyTYZJ8IM0KOWd1J8SiQs3nL0089Z+X5r+pEWXzfC44=
+git.sr.ht/~aw/rrdmetrics v0.0.0-20250523044233-c9d50ce959ec/go.mod h1:b7URcG1x/1BHI+WzJhR/Sh4Hqnr7sO7l83WXS1AYGuo=
+git.sr.ht/~aw/rrdmetrics v0.0.0-20250523045343-51b9cac25b97 h1:C+Fh/rxnYVFukyKq4kpnY35TNdZnJJFeSC8stcZwbh0=
+git.sr.ht/~aw/rrdmetrics v0.0.0-20250523045343-51b9cac25b97/go.mod h1:b7URcG1x/1BHI+WzJhR/Sh4Hqnr7sO7l83WXS1AYGuo=
+git.sr.ht/~aw/rrdmetrics v0.0.0-20250523045437-2b877b4795bf h1:UYdujzodGnwNchpYFpQ/USr7RxkTOo2ct2E7pcrRlSE=
+git.sr.ht/~aw/rrdmetrics v0.0.0-20250523045437-2b877b4795bf/go.mod h1:b7URcG1x/1BHI+WzJhR/Sh4Hqnr7sO7l83WXS1AYGuo=
 github.com/BurntSushi/toml v1.5.0 h1:W5quZX/G/csjUnuI8SUYlsHs9M38FC7znL0lIO+DvMg=
 github.com/BurntSushi/toml v1.5.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
 github.com/alexwennerberg/rrd v0.0.0-20250523034431-0a0c1035d1b7 h1:8mesUOu+ku++t5sqgnHsJaRp8sUToWfkjMeRIZP7cv4=
