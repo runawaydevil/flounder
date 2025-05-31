@@ -20,7 +20,7 @@ import (
 	"git.sr.ht/~aw/gmi2html"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
 	"github.com/go-chi/chi/v5"
-	"git.sr.ht/~aw/rrdmetrics"
+	"github.com/alexwennerberg/rrdmetrics"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/hostrouter"
 	"github.com/go-chi/httplog/v2"
@@ -754,14 +754,15 @@ func runHTTPServer() {
 	})
 	t = loadTemplates()
 
-	rrd := rrdmetrics.NewCollector("test.rrd", 60)
+	_rrd := rrdmetrics.NewCollector("test.rrd")
 	r := chi.NewRouter()
-	r.Use(rrd.Middleware)
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.RequestID)
 	r.Use(httplog.RequestLogger(logger))
 
 	base := chi.NewRouter()
+	rrd := _rrd.NewChiCollector(base)
+	base.Use(rrd.RouteMetrics())
 	base.Use(UserChecker)
 	base.HandleFunc("/", rootHandler)
 	// TODO make this just work
@@ -803,7 +804,11 @@ func runHTTPServer() {
 	hr := hostrouter.New()
 	hr.Map(c.Host, base)
 	hr.Map("*", sub)
-
+	err := rrd.Run()
+	if err != nil {
+		log.Fatal(err)
+	}
+	// TODO figure out why it doesnt interact with hostrouter
 	r.Mount("/", hr)
 	srv := &http.Server{
 		ReadTimeout:  5 * time.Second,
@@ -811,10 +816,6 @@ func runHTTPServer() {
 		IdleTimeout:  120 * time.Second,
 		Addr:         fmt.Sprintf(":%d", c.HttpPort),
 		Handler:      r,
-	}
-	err := rrd.RegisterMetrics()
-	if err != nil {
-		log.Fatal(err)
 	}
 	log.Fatal(srv.ListenAndServe())
 }
