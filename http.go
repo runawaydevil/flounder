@@ -19,8 +19,8 @@ import (
 
 	"git.sr.ht/~aw/gmi2html"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
-	"github.com/go-chi/chi/v5"
 	"github.com/alexwennerberg/rrdmetrics"
+	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/hostrouter"
 	"github.com/go-chi/httplog/v2"
@@ -43,7 +43,7 @@ func loadTemplates() *template.Template {
 				return strings.Replace(s, " ", "%20", -1)
 			},
 
-			"timeago": timeago,
+			"timeago":  timeago,
 			"unixTime": time.Unix,
 			"parent":   path.Dir, "hasSuffix": strings.HasSuffix,
 			"safeGeminiURL": func(u string) template.URL {
@@ -74,7 +74,7 @@ func errorPage(w http.ResponseWriter, r *http.Request, code int, message string)
 	tmpl := make(map[string]any)
 	w.WriteHeader(code)
 	tmpl["StatusCode"] = code
-	tmpl["HTTPError"] = http.StatusText(code) 
+	tmpl["HTTPError"] = http.StatusText(code)
 	tmpl["ErrorDetail"] = message
 	serveHTML(w, r, "error", tmpl)
 }
@@ -111,18 +111,18 @@ func rootHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	indexFiles, err := getUpdatedFiles(admin, "")
 	if err != nil {
-		serverError(w,r, err)
+		serverError(w, r, err)
 		return
 	}
 	allUsers, err := getActiveUserNames(false)
 	if err != nil {
-		serverError(w,r, err)
+		serverError(w, r, err)
 		return
 	}
 	tmpl := make(map[string]any)
 	tmpl["Files"] = indexFiles
 	tmpl["Users"] = allUsers
-	serveHTML(w,r,"index",tmpl)
+	serveHTML(w, r, "index", tmpl)
 
 }
 
@@ -175,7 +175,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl := make(map[string]any)
 	tmpl["Files"] = files
 	tmpl["User"] = username
-	serveHTML(w,r,"updates",tmpl)
+	serveHTML(w, r, "updates", tmpl)
 }
 
 // TODO clean up this crapola
@@ -199,7 +199,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		fileBytes = bytes.Trim(fileBytes, "\xef\xbb\xbf") // Remove BOM
 		err := checkIfValidFile(user.Username, filePath, fileBytes)
 		if err != nil {
-			errorPage(w, r, http.StatusBadRequest,  err.Error())
+			errorPage(w, r, http.StatusBadRequest, err.Error())
 			return
 		}
 		sfl := getSchemedFlounderLinkLines(strings.NewReader(fileText))
@@ -214,13 +214,13 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		newName := cleanPath(r.Form.Get("rename"))
 		err = checkIfValidFile(user.Username, newName, fileBytes)
 		if err != nil {
-			errorPage(w, r, http.StatusBadRequest,  err.Error())
+			errorPage(w, r, http.StatusBadRequest, err.Error())
 			return
 		}
 		if isText { // Cant edit binary files here
 			err = ioutil.WriteFile(filePath, fileBytes, 0644)
 			if err != nil {
-				errorPage(w, r, http.StatusBadRequest,  err.Error())
+				errorPage(w, r, http.StatusBadRequest, err.Error())
 				return
 			}
 		}
@@ -236,7 +236,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 
 	err := checkIfValidFile(user.Username, filePath, nil)
 	if err != nil {
-		errorPage(w, r, http.StatusBadRequest,  err.Error())
+		errorPage(w, r, http.StatusBadRequest, err.Error())
 		return
 	}
 	// Create directories if dne
@@ -262,7 +262,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl["IsGemlog"] = strings.HasPrefix(fileName, "gemlog")
 	tmpl["Alert"] = alert
 	tmpl["Warnings"] = warnings
-	serveHTML(w,r,"edit_file", tmpl)
+	serveHTML(w, r, "edit_file", tmpl)
 }
 
 func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
@@ -272,7 +272,7 @@ func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 		file, fileHeader, err := r.FormFile("file")
 		if err != nil {
 			log.Println(err)
-			errorPage(w,r,http.StatusBadRequest, "No file selected. Please go back and select a file.")
+			errorPage(w, r, http.StatusBadRequest, "No file selected. Please go back and select a file.")
 			return
 		}
 		fileName := cleanPath(fileHeader.Filename)
@@ -280,7 +280,7 @@ func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 		dest, _ := ioutil.ReadAll(file)
 		err = checkIfValidFile(user.Username, fileName, dest)
 		if err != nil {
-			errorPage(w,r, http.StatusBadRequest,err.Error())
+			errorPage(w, r, http.StatusBadRequest, err.Error())
 			return
 		}
 		destPath := path.Join(c.FilesDirectory, user.Username, fileName)
@@ -305,7 +305,7 @@ func mySiteHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl := map[string]any{}
 	tmpl["Files"] = files
 	tmpl["CurrentDate"] = time.Now().Format("2006-01-02")
-	serveHTML(w,r,"my_site", tmpl)
+	serveHTML(w, r, "my_site", tmpl)
 }
 
 func myAccountHandler(w http.ResponseWriter, r *http.Request) {
@@ -323,7 +323,7 @@ func myAccountHandler(w http.ResponseWriter, r *http.Request) {
 
 	tmpl := map[string]any{}
 	if r.Method == "GET" {
-		serveHTML(w,r,"me", tmpl)
+		serveHTML(w, r, "me", tmpl)
 		return
 	} else if r.Method == "POST" {
 		r.ParseForm()
@@ -359,7 +359,7 @@ func myAccountHandler(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				log.Println(err)
 				errors = append(errors, "Could not rename user")
-			} 
+			}
 		}
 		// reset auth
 		user = getAuthUser(r)
@@ -386,7 +386,7 @@ func archiveHandler(w http.ResponseWriter, r *http.Request) {
 func loginHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl := map[string]any{}
 	if r.Method == "GET" {
-		serveHTML(w,r,"login", tmpl)
+		serveHTML(w, r, "login", tmpl)
 	} else if r.Method == "POST" {
 		r.ParseForm()
 		name := strings.ToLower(r.Form.Get("username"))
@@ -400,7 +400,7 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 		} else {
 			tmpl["Error"] = err.Error()
 			w.WriteHeader(401)
-			serveHTML(w,r,"login", tmpl)
+			serveHTML(w, r, "login", tmpl)
 		}
 	}
 }
@@ -420,7 +420,7 @@ var bannedUsernames = []string{"www", "lists", "metrics"}
 func registerHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl := map[string]any{}
 	if r.Method == "GET" {
-		serveHTML(w,r,"register", tmpl)
+		serveHTML(w, r, "register", tmpl)
 	} else if r.Method == "POST" {
 		r.ParseForm()
 		email := strings.ToLower(r.Form.Get("email"))
@@ -457,11 +457,11 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 		if len(errors) > 0 {
 			tmpl["Errors"] = errors
 			w.WriteHeader(400)
-			serveHTML(w,r,"register", tmpl)
+			serveHTML(w, r, "register", tmpl)
 		} else {
 			tmpl["Message"] = "Registration complete! The server admin will approve your request before you can log in."
 			tmpl["Title"] = "Registration Complete"
-			serveHTML(w,r,"message", tmpl)
+			serveHTML(w, r, "message", tmpl)
 		}
 	}
 }
@@ -478,17 +478,17 @@ func deleteFileHandler(w http.ResponseWriter, r *http.Request) {
 func adminHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	if !user.Admin {
-		forbiddenError(w,r)
+		forbiddenError(w, r)
 		return
 	}
 	allUsers, err := getUsers()
 	if err != nil {
-		serverError(w,r,err)
+		serverError(w, r, err)
 		return
 	}
 	tmpl := map[string]any{}
 	tmpl["Users"] = allUsers
-	serveHTML(w,r,"admin",tmpl)
+	serveHTML(w, r, "admin", tmpl)
 }
 
 // Server a user's file
@@ -522,7 +522,7 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if strings.HasPrefix(p, "/"+HiddenFolder) {
-		forbiddenError(w,r)
+		forbiddenError(w, r)
 		return
 	}
 	if r.URL.Path == "/gemlog/atom.xml" && os.IsNotExist(err) {
@@ -603,7 +603,7 @@ func deleteAccountHandler(w http.ResponseWriter, r *http.Request) {
 		if validate == user.Username {
 			err := deleteUser(user.Username)
 			if err != nil {
-				serverError(w,r,err)
+				serverError(w, r, err)
 				return
 			}
 			logoutHandler(w, r)
@@ -655,11 +655,11 @@ func resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 func aboutHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl := make(map[string]any)
 	tmpl["StartTime"] = StartTime
-	var c  int
+	var c int
 	row := DB.QueryRow("SELECT count(1) FROM user where active is true")
 	err := row.Scan(&c)
 	if err != nil {
-		serverError(w,r,err)
+		serverError(w, r, err)
 		return
 	}
 	tmpl["UserCount"] = c
@@ -670,12 +670,12 @@ func adminUserHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	if r.Method == "POST" {
 		if !user.Admin {
-			forbiddenError(w,r)
+			forbiddenError(w, r)
 			return
 		}
 		components := strings.Split(r.URL.Path, "/")
 		if len(components) < 5 {
-			errorPage(w, r, http.StatusBadRequest,  "Invalid Action")
+			errorPage(w, r, http.StatusBadRequest, "Invalid Action")
 			return
 		}
 		userName := components[3]
@@ -686,17 +686,17 @@ func adminUserHandler(w http.ResponseWriter, r *http.Request) {
 		} else if action == "delete" {
 			err = deleteUser(userName)
 		} else if action == "reset-password" {
-			newpass := 	randStringRunes(10)
+			newpass := randStringRunes(10)
 			hashedPassword, err := bcrypt.GenerateFromPassword([]byte(newpass), 8)
 			if err != nil {
 				serverError(w, r, err)
 				return
 			}
 			_, err = DB.Exec("update user set password_hash = ? where username = ?", hashedPassword, userName)
-			http.Redirect(w,r, "/admin?pw=" + newpass, http.StatusSeeOther)
+			http.Redirect(w, r, "/admin?pw="+newpass, http.StatusSeeOther)
 		}
 		if err != nil {
-			serverError(w,r,err)
+			serverError(w, r, err)
 			return
 		}
 		http.Redirect(w, r, "/admin", http.StatusSeeOther)
@@ -713,6 +713,7 @@ func checkDomainHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type keytype struct{}
+
 var authkey keytype
 
 func UserChecker(handler http.Handler) http.Handler {
@@ -724,7 +725,7 @@ func UserChecker(handler http.Handler) http.Handler {
 		}
 		ctx := context.WithValue(r.Context(), authkey, user)
 		r = r.WithContext(ctx)
-		handler.ServeHTTP(w,r)
+		handler.ServeHTTP(w, r)
 	})
 }
 
@@ -732,10 +733,10 @@ func LoginRequired(handler http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		u := getAuthUser(r)
 		if u == nil || !u.Active {
-			forbiddenError(w,r)
+			forbiddenError(w, r)
 			return
 		}
-		handler.ServeHTTP(w,r)
+		handler.ServeHTTP(w, r)
 	})
 }
 
