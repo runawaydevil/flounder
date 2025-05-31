@@ -756,6 +756,7 @@ func runHTTPServer() {
 
 	_rrd := rrdmetrics.NewCollector("test.rrd")
 	r := chi.NewRouter()
+	r.Use(_rrd.HTTPMetric("total"))
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.RequestID)
 	r.Use(httplog.RequestLogger(logger))
