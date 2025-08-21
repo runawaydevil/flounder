@@ -19,7 +19,7 @@ import (
 
 	"git.sr.ht/~aw/gmi2html"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
-	"github.com/alexwennerberg/rrdmetrics"
+	// "github.com/alexwennerberg/rrdmetrics"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/hostrouter"
@@ -755,16 +755,16 @@ func runHTTPServer() {
 	})
 	t = loadTemplates()
 
-	_rrd := rrdmetrics.NewCollector("test.rrd")
+	// _rrd := rrdmetrics.NewCollector("test.rrd")
 	r := chi.NewRouter()
-	r.Use(_rrd.HTTPMetric("total"))
+	// r.Use(_rrd.HTTPMetric("total"))
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.RequestID)
 	r.Use(httplog.RequestLogger(logger))
 
 	base := chi.NewRouter()
-	rrd := _rrd.NewChiCollector(base)
-	base.Use(rrd.RouteMetrics())
+	// rrd := _rrd.NewChiCollector(base)
+	// base.Use(rrd.RouteMetrics())
 	base.Use(UserChecker)
 	base.HandleFunc("/", rootHandler)
 	// TODO make this just work
@@ -806,10 +806,10 @@ func runHTTPServer() {
 	hr := hostrouter.New()
 	hr.Map(c.Host, base)
 	hr.Map("*", sub)
-	err := rrd.Run()
-	if err != nil {
-		log.Fatal(err)
-	}
+	// err := rrd.Run()
+	// if err != nil {
+		// log.Fatal(err)
+	// }
 	// TODO figure out why it doesnt interact with hostrouter
 	r.Mount("/", hr)
 	srv := &http.Server{
