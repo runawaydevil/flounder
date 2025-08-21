@@ -45,7 +45,7 @@ func getConfig(filename string) (Config, error) {
 	config.HttpPort = 8165
 	config.SiteTitle = "flounder" // TODO just hardcode this
 	config.EnableSFTP = true
-	config.MaxFileBytes = 128000   // 128 KB
+	config.MaxFileBytes = 1000000  // 1MB
 	config.MaxUserBytes = 10000000 // 10 MB
 	config.MaxFilesPerUser = 1024
 	config.OkExtensions = []string{".gmi", ".txt", ".jpg", ".gif", ".png", ".json", ".gemini", ""}
