@@ -565,9 +565,13 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 		var htmlDoc string
 		if geminiContent == "" {
 			file, _ := ioutil.ReadFile(fullPath)
-			htmlDoc = gmi2html.ConvertString(string(file))
+			reader := gmi2html.NewReader(strings.NewReader(string(file)))
+			reader.InlineImages = true
+			htmlDoc = reader.HTMLString()
 		} else {
-			htmlDoc = gmi2html.ConvertString(geminiContent)
+			reader := gmi2html.NewReader(strings.NewReader(geminiContent))
+			reader.InlineImages = true
+			htmlDoc = reader.HTMLString()
 		}
 		hostname := strings.Split(r.Host, ":")[0]
 		uri := url.URL{
