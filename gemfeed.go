@@ -4,11 +4,8 @@ package main
 
 import (
 	"bufio"
-	"io/ioutil"
 	"net/url"
-	"os"
 	"path"
-	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -52,42 +49,72 @@ type FeedEntry struct {
 	Content    string
 }
 
-func urlFromPath(fullPath string) url.URL {
-	creator := getCreator(fullPath)
+// urlFromFile creates URL from database file info
+func urlFromFile(creator, fileName string) url.URL {
 	baseUrl := url.URL{}
 	baseUrl.Host = creator + "." + c.Host
-	baseUrl.Path = getLocalPath(fullPath)
+	baseUrl.Path = "/" + fileName
 	return baseUrl
 }
 
 // Non-standard extension
 // Requires yyyy-mm-dd formatted files
 func generateFeedFromUser(user string) *Gemfeed {
-	gemlogFolderPath := path.Join(c.FilesDirectory, user, GemlogFolder)
-	// NOTE: assumes sanitized input
-	u := urlFromPath(gemlogFolderPath)
+	// Create base URL for gemlog
+	baseUrl := url.URL{}
+	baseUrl.Host = user + "." + c.Host
+	baseUrl.Path = "/" + GemlogFolder
+	
 	feed := Gemfeed{
 		Title:   strings.Title(user) + "'s Gemlog",
 		Creator: user,
-		Url:     &u,
+		Url:     &baseUrl,
 	}
-	err := filepath.Walk(gemlogFolderPath, func(thepath string, info os.FileInfo, err error) error {
-		base := path.Base(thepath)
+	
+	// Get user from database
+	userObj, err := getUserByName(user)
+	if err != nil {
+		return nil
+	}
+	
+	// Get all files in gemlog directory from database
+	gemlogPrefix := GemlogFolder + "/"
+	rows, err := DB.Query("SELECT name, content, updated FROM files WHERE authorid = ? AND (name LIKE ? OR name = ?) ORDER BY name", 
+		userObj.ID, gemlogPrefix+"%", GemlogFolder)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	
+	for rows.Next() {
+		var fileName string
+		var content []byte
+		var updated time.Time
+		
+		err = rows.Scan(&fileName, &content, &updated)
+		if err != nil {
+			continue
+		}
+		
+		// Skip the gemlog folder itself
+		if fileName == GemlogFolder {
+			continue
+		}
+		
+		// Extract just the filename part
+		base := path.Base(fileName)
 		if len(base) >= 10 {
 			entry := FeedEntry{}
 			date, err := time.Parse("2006-01-02", base[:10])
 			if err != nil {
-				return nil
+				continue
 			}
 			entry.Date = date
 			entry.DateString = base[:10]
 			entry.Feed = &feed
-			f, err := os.Open(thepath)
-			if err != nil {
-				return nil
-			}
-			defer f.Close()
-			scanner := bufio.NewScanner(f)
+			
+			// Parse content for title
+			scanner := bufio.NewScanner(strings.NewReader(string(content)))
 			for scanner.Scan() {
 				// skip blank lines
 				if scanner.Text() == "" {
@@ -107,21 +134,15 @@ func generateFeedFromUser(user string) *Gemfeed {
 				}
 				break
 			}
-			content, err := ioutil.ReadFile(thepath)
-			if err != nil {
-				return nil
-			}
+			
 			entry.Content = string(content)
-			entry.File = getLocalPath(thepath)
-			u := urlFromPath(thepath)
+			entry.File = fileName
+			u := urlFromFile(user, fileName)
 			entry.Url = &u
 			feed.Entries = append(feed.Entries, entry)
 		}
-		return nil
-	})
-	if err != nil {
-		return nil
 	}
+	
 	// Reverse chronological sort
 	sort.Slice(feed.Entries, func(i, j int) bool {
 		return feed.Entries[i].Date.After(feed.Entries[j].Date)

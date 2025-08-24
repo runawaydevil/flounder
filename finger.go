@@ -4,8 +4,6 @@ import (
 	"context"
 	"io"
 	"log"
-	"os"
-	"path"
 	"strings"
 	"time"
 
@@ -21,8 +19,8 @@ func runFingerServer() {
 				var hasPlan []string
 				users, err := getActiveUserNames(true)
 				for _, user := range users {
-					plan := path.Join(c.FilesDirectory, user, ".plan")
-					_, err := os.Stat(plan)
+					// Check if user has a .plan file in database
+					_, err := getFileByName(user, ".plan")
 					if err == nil {
 						hasPlan = append(hasPlan, user)
 					}
@@ -35,18 +33,13 @@ func runFingerServer() {
 				return
 			}
 			userName := cleanPath(q.Username)
-			fullPath := path.Join(c.FilesDirectory, userName, ".plan")
-			f, err := os.Open(fullPath)
+			file, err := getFileByName(userName, ".plan")
 			if err != nil {
 				w.Write([]byte("This user has not set up their finger. Check them out on gemini or the web though on flounder.online.\n"))
 				return
 			}
-			// i, err := os.Stat(fullPath)
-			if err != nil {
-				w.Write([]byte("Error\n"))
-				return
-			}
-			_, err = io.Copy(w, f)
+			
+			_, err = w.Write(file.Content)
 			if err != nil {
 				w.Write([]byte("Error\n"))
 				return

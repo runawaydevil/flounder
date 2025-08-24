@@ -72,9 +72,9 @@ func main() {
 		// runSFTPServer()
 		// wg.Done()
 	// }()
-	// go func() {
-		// runFingerServer()
-		// wg.Done()
-	// }()
+	go func() {
+		runFingerServer()
+		wg.Done()
+	}()
 	wg.Wait()
 }

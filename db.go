@@ -68,18 +68,6 @@ type File struct { // also folders
 	Host        string
 }
 
-func fileFromPath(fullPath string) File {
-	info, _ := os.Stat(fullPath)
-	creatorFolder := getCreator(fullPath)
-	updatedTime := info.ModTime()
-	return File{
-		Name:        getLocalPath(fullPath),
-		Creator:     path.Base(creatorFolder),
-		UpdatedTime: updatedTime,
-		TimeAgo:     timeago(updatedTime),
-		Host:        c.Host,
-	}
-}
 
 type User struct {
 	ID int
@@ -238,13 +226,18 @@ func renameUser(oldUsername string, newUsername string) error {
 	} else if err != nil {
 		return err
 	}
-	userFolder := path.Join(c.FilesDirectory, oldUsername)
-	newUserFolder := path.Join(c.FilesDirectory, newUsername)
-	err = os.Rename(userFolder, newUserFolder)
-	if err != nil {
-		// This would be bad. User in broken, insecure state.
-		// TODO some sort of better handling?
-		return err
+	// No longer need to rename filesystem directory since files are stored in database
+	// If migration from filesystem is still in progress, we might need to handle this
+	if c.FilesDirectory != "" {
+		userFolder := path.Join(c.FilesDirectory, oldUsername)
+		newUserFolder := path.Join(c.FilesDirectory, newUsername)
+		if _, err := os.Stat(userFolder); err == nil {
+			err = os.Rename(userFolder, newUserFolder)
+			if err != nil {
+				log.Printf("Warning: failed to rename filesystem directory during user rename: %v", err)
+				// Continue anyway since files are in database
+			}
+		}
 	}
 	log.Printf("Changed username from %s to %s", oldUsername, newUsername)
 	return nil
@@ -398,15 +391,6 @@ type FileDB struct {
 	Created time.Time
 	Updated time.Time
 }
-func getFileByID(id int) (*FileDB, error) {
-	var f FileDB
-	row := DB.QueryRow("select id,authorid,name,content,created,updated from files where id = ?", id)
-	err := row.Scan(&f.ID, &f.AuthorID, &f.Name, &f.Content, &f.Created, &f.Updated)
-	if err != nil {
-		return nil, err
-	}
-	return &f, nil
-}
 
 func getFileByName(author, name string) (*FileDB, error) {
 	user, err := getUserByName(author)
@@ -521,22 +505,6 @@ func fileExistsInDB(authorName, fileName string) bool {
 	return err == nil
 }
 
-// Helper function to get file info from database for File struct
-func fileFromDB(authorName, fileName string) (File, error) {
-	file, err := getFileByName(authorName, fileName)
-	if err != nil {
-		return File{}, err
-	}
-	
-	return File{
-		Creator:     authorName,
-		Name:        fileName,
-		UpdatedTime: file.Updated,
-		TimeAgo:     timeago(file.Updated),
-		IsText:      isTextFileDB(fileName, file.Content),
-		Host:        c.Host,
-	}, nil
-}
 
 // Check if content is text (similar to isTextFile but for database content)
 func isTextFileDB(fileName string, content []byte) bool {

@@ -15,7 +15,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"os"
 	"path"
 	"strings"
 	"time"
@@ -487,10 +486,11 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			errors = append(errors, err.Error())
 		}
-		_, err = os.Stat(getUserDirectory(username))
-		if !os.IsNotExist(err) {
-			// Don't allow user to create account if folder dne
-			errors = append(errors, "Invalid username")
+		// Check if user already exists in database
+		_, err = getUserByName(username)
+		if err == nil {
+			// User already exists
+			errors = append(errors, "Username already exists")
 		}
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), 8) // TODO handle error
 		if err != nil {

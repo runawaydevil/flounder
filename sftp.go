@@ -27,78 +27,102 @@ type Connection struct {
 }
 
 func (con *Connection) Fileread(request *sftp.Request) (io.ReaderAt, error) {
-	// check user perms -- cant read others hidden files
-	userDir := getUserDirectory(con.User) // NOTE -- not cross platform
-	fullpath := path.Join(userDir, cleanPath(request.Filepath))
-	f, err := os.OpenFile(fullpath, os.O_RDONLY, 0)
+	// Get file from database
+	fileName := cleanPath(request.Filepath)
+	file, err := getFileByName(con.User, fileName)
 	if err != nil {
 		return nil, err
 	}
-	return f, nil
+	
+	// Return a bytes reader that implements ReaderAt
+	return &bytesReaderAt{data: file.Content}, nil
 }
 
 func (conn *Connection) Filewrite(request *sftp.Request) (io.WriterAt, error) {
 	// check user perms -- cant write others files
-	userDir := getUserDirectory(conn.User) // NOTE -- not cross platform
-	fullpath := path.Join(userDir, cleanPath(request.Filepath))
-	err := checkIfValidFile(conn.User, fullpath, []byte{})
+	fileName := cleanPath(request.Filepath)
+	err := checkIfValidFile(conn.User, fileName, []byte{})
 	if err != nil {
 		return nil, err
 	}
-	f, err := os.OpenFile(fullpath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0666)
-	if err != nil {
-		return nil, err
-	}
-	return f, nil
+	
+	// Return a database writer that implements WriterAt and Closer
+	return &dbWriterAt{
+		username: conn.User,
+		fileName: fileName,
+		data:     make([]byte, 0),
+	}, nil
 }
 
 func (conn *Connection) Filelist(request *sftp.Request) (sftp.ListerAt, error) {
-	userDir := getUserDirectory(conn.User) // NOTE -- not cross platform
-	fullpath := path.Join(userDir, cleanPath(request.Filepath))
+	dirPath := cleanPath(request.Filepath)
 	switch request.Method {
 	case "List":
-		f, err := os.Open(fullpath)
+		files, err := getFilesInDirectory(conn.User, dirPath)
 		if err != nil {
 			return nil, err
 		}
-		fileInfo, err := f.Readdir(-1)
-		if err != nil {
-			return nil, err
+		
+		var fileInfos []os.FileInfo
+		for _, file := range files {
+			fileInfos = append(fileInfos, &dbFileInfo{
+				name:    path.Base(file.Name),
+				size:    0, // Will be calculated if needed
+				modTime: file.UpdatedTime,
+				isDir:   false,
+				fileName: file.Name,
+				username: conn.User,
+			})
 		}
-		return listerat(fileInfo), nil
+		return listerat(fileInfos), nil
 	case "Stat":
-		stat, err := os.Stat(fullpath)
+		file, err := getFileByName(conn.User, dirPath)
 		if err != nil {
 			return nil, err
 		}
-		return listerat([]os.FileInfo{stat}), nil
+		
+		fileInfo := &dbFileInfo{
+			name:     path.Base(file.Name),
+			size:     int64(len(file.Content)),
+			modTime:  file.Updated,
+			isDir:    false,
+			fileName: file.Name,
+			username: conn.User,
+		}
+		return listerat([]os.FileInfo{fileInfo}), nil
 	}
 	return nil, fmt.Errorf("Invalid command")
 }
 
 func (conn *Connection) Filecmd(request *sftp.Request) error {
-	// remove, rename, setstat? find out
-	userDir := getUserDirectory(conn.User) // NOTE -- not cross platform
-	fullpath := path.Join(userDir, cleanPath(request.Filepath))
-	targetPath := path.Join(userDir, cleanPath(request.Target))
-	var err error
+	// remove, rename operations on database
+	filePath := cleanPath(request.Filepath)
+	targetPath := cleanPath(request.Target)
+	
 	switch request.Method {
 	case "Remove":
-		err = os.Remove(fullpath)
+		file, err := getFileByName(conn.User, filePath)
+		if err != nil {
+			return err
+		}
+		return deleteFile(file.ID)
 	case "Mkdir":
-		err = os.Mkdir(fullpath, 0755)
+		// Directories don't exist in database, just return success
+		return nil
 	case "Rename":
 		err := checkIfValidFile(conn.User, targetPath, []byte{})
 		if err != nil {
 			return err
 		}
-		err = os.Rename(fullpath, targetPath)
+		
+		file, err := getFileByName(conn.User, filePath)
+		if err != nil {
+			return err
+		}
+		
+		return updateFile(file.ID, targetPath, file.Content)
 	}
-	if err != nil {
-		return err
-	}
-	// Rename, Mkdir
-	return nil
+	return fmt.Errorf("Unsupported operation: %s", request.Method)
 }
 
 // TODO hide hidden folders
@@ -182,7 +206,10 @@ func acceptInboundConnection(conn net.Conn, config *ssh.ServerConfig) {
 			log.Printf("panic in AcceptInboundConnection: %#v stack strace: %v", r, string(debug.Stack()))
 		}
 	}()
-	ipAddr := GetIPFromRemoteAddress(conn.RemoteAddr().String())
+	ipAddr, _, _ := net.SplitHostPort(conn.RemoteAddr().String())
+	if ipAddr == "" {
+		ipAddr = conn.RemoteAddr().String()
+	}
 	log.Println("Request from IP " + ipAddr)
 	limiter := getVisitor(ipAddr)
 	if limiter.Allow() == false {
@@ -291,6 +318,105 @@ func GenerateRSAKeys() error {
 	}
 	return ioutil.WriteFile(c.HostKeyPath+".pub", ssh.MarshalAuthorizedKey(pub), 0600)
 }
+
+// Database-backed implementations for SFTP
+
+// bytesReaderAt implements ReaderAt for byte slices
+type bytesReaderAt struct {
+	data []byte
+}
+
+func (b *bytesReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
+	if off < 0 {
+		return 0, fmt.Errorf("negative offset")
+	}
+	if off >= int64(len(b.data)) {
+		return 0, io.EOF
+	}
+	n = copy(p, b.data[off:])
+	if n < len(p) {
+		err = io.EOF
+	}
+	return
+}
+
+// dbWriterAt implements WriterAt for database files
+type dbWriterAt struct {
+	username string
+	fileName string
+	data     []byte
+	written  bool
+}
+
+func (w *dbWriterAt) WriteAt(p []byte, off int64) (n int, err error) {
+	if off < 0 {
+		return 0, fmt.Errorf("negative offset")
+	}
+	
+	// Expand data slice if necessary
+	end := off + int64(len(p))
+	if end > int64(len(w.data)) {
+		newData := make([]byte, end)
+		copy(newData, w.data)
+		w.data = newData
+	}
+	
+	n = copy(w.data[off:], p)
+	w.written = true
+	return n, nil
+}
+
+func (w *dbWriterAt) Close() error {
+	if !w.written {
+		return nil
+	}
+	
+	user, err := getUserByName(w.username)
+	if err != nil {
+		return err
+	}
+	
+	// Check if file exists, update or create
+	existingFile, err := getFileByName(w.username, w.fileName)
+	if err == nil {
+		// File exists, update it
+		return updateFile(existingFile.ID, w.fileName, w.data)
+	} else {
+		// File doesn't exist, create it
+		return newFile(user.ID, w.fileName, w.data)
+	}
+}
+
+// dbFileInfo implements os.FileInfo for database files
+type dbFileInfo struct {
+	name     string
+	size     int64
+	modTime  time.Time
+	isDir    bool
+	fileName string
+	username string
+}
+
+func (f *dbFileInfo) Name() string       { return f.name }
+func (f *dbFileInfo) Size() int64        { 
+	if f.size == 0 && !f.isDir {
+		// Lazy load size from database
+		file, err := getFileByName(f.username, f.fileName)
+		if err == nil {
+			f.size = int64(len(file.Content))
+		}
+	}
+	return f.size 
+}
+func (f *dbFileInfo) Mode() os.FileMode  { 
+	if f.isDir {
+		return os.ModeDir | 0755
+	}
+	return 0644
+}
+func (f *dbFileInfo) ModTime() time.Time { return f.modTime }
+func (f *dbFileInfo) IsDir() bool        { return f.isDir }
+func (f *dbFileInfo) Sys() interface{}   { return nil }
 
 type listerat []os.FileInfo
 
