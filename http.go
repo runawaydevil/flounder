@@ -197,12 +197,11 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 // TODO clean up this crapola
 func editFileHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
-	fileName := cleanPath(r.URL.Path[len("/edit/"):])
-	filePath := path.Join(c.FilesDirectory, user.Username, fileName)
-	isText := isTextFile(filePath)
+	fileName := strings.TrimPrefix(cleanPath(r.URL.Path[len("/edit/"):]), "/")
 	alert := ""
 	var fileID int
 	var warnings []string
+	
 	if r.Method == "POST" {
 		// get post body
 		alert = "saved"
@@ -213,65 +212,80 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		fileText = strings.ReplaceAll(fileText, "\r\n", "\n")
 		fileBytes := []byte(fileText)
 		fileBytes = bytes.Trim(fileBytes, "\xef\xbb\xbf") // Remove BOM
-		err := checkIfValidFile(user.Username, filePath, fileBytes)
+		err := checkIfValidFile(user.Username, fileName, fileBytes)
 		if err != nil {
 			errorPage(w, r, http.StatusBadRequest, err.Error())
 			return
 		}
 		sfl := getSchemedFlounderLinkLines(strings.NewReader(fileText))
 		if len(sfl) > 0 {
-			warnings = append(warnings, "Warning! Some of your links to pages use schemas. This means that they may break when viewed in Gemini or over HTTPS. Plase remove gemini: or https: from the start of these links:\n")
+			warnings = append(warnings, "Warning! Some of your links to pages use schemas. This means that they may break when viewed in Gemini or over HTTPS. Please remove gemini: or https: from the start of these links:\n")
 			for _, l := range sfl {
 				warnings = append(warnings, l)
 			}
 		}
-		// create directories if dne
-		os.MkdirAll(path.Dir(filePath), os.ModePerm)
-		newName := cleanPath(r.Form.Get("rename"))
+		
+		newName := strings.TrimPrefix(cleanPath(r.Form.Get("rename")), "/")
+		if newName == "" {
+			newName = fileName
+		}
 		err = checkIfValidFile(user.Username, newName, fileBytes)
 		if err != nil {
 			errorPage(w, r, http.StatusBadRequest, err.Error())
 			return
 		}
-		if isText { // Cant edit binary files here
-			err = ioutil.WriteFile(filePath, fileBytes, 0644)
+		
+		// Check if file exists, update or create accordingly
+		existingFile, err := getFileByName(user.Username, fileName)
+		if err != nil {
+			// File doesn't exist, create new
+			err = newFile(user.ID, newName, fileBytes)
 			if err != nil {
 				errorPage(w, r, http.StatusBadRequest, err.Error())
 				return
 			}
+		} else {
+			// File exists, update it
+			if newName != fileName {
+				// Delete old file and create new one with new name
+				err = deleteFile(existingFile.ID)
+				if err != nil {
+					errorPage(w, r, http.StatusBadRequest, err.Error())
+					return
+				}
+				err = newFile(user.ID, newName, fileBytes)
+				if err != nil {
+					errorPage(w, r, http.StatusBadRequest, err.Error())
+					return
+				}
+			} else {
+				// Update existing file
+				err = updateFile(existingFile.ID, newName, fileBytes)
+				if err != nil {
+					errorPage(w, r, http.StatusBadRequest, err.Error())
+					return
+				}
+			}
 		}
-		if newName != fileName {
-			newPath := path.Join(c.FilesDirectory, user.Username, newName)
-			os.MkdirAll(path.Dir(newPath), os.ModePerm)
-			os.Rename(filePath, newPath)
-			fileName = newName
-			filePath = newPath
-			alert += " and renamed"
-		}
+		fileName = newName
 	}
 
-	err := checkIfValidFile(user.Username, filePath, nil)
-	if err != nil {
-		errorPage(w, r, http.StatusBadRequest, err.Error())
-		return
-	}
-	// Create directories if dne
-	f, err := os.OpenFile(filePath, os.O_RDONLY, 0644)
+	// Get file content for display
 	var fileBytes []byte
-	if os.IsNotExist(err) || !isText {
-		fileBytes = []byte{}
-		err = nil
-	} else {
-		defer f.Close()
-		fileBytes, err = ioutil.ReadAll(f)
-	}
+	var isText bool
+	existingFile, err := getFileByName(user.Username, fileName)
 	if err != nil {
-		serverError(w, r, err)
-		return
+		// File doesn't exist, create empty content
+		fileBytes = []byte{}
+		isText = true
+	} else {
+		fileBytes = existingFile.Content
+		isText = isTextFileDB(fileName, fileBytes)
 	}
+	
 	var tmpl = make(map[string]any)
 	tmpl["FileID"] = fileID
-	tmpl["FileName"] = fileName[1:]
+	tmpl["FileName"] = strings.TrimPrefix(fileName, "/")
 	tmpl["FileText"] = string(fileBytes)
 	tmpl["IsText"] = isText
 	tmpl["IsGemini"] = isGemini(fileName)
@@ -321,7 +335,7 @@ func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 			errorPage(w, r, http.StatusBadRequest, "No file selected. Please go back and select a file.")
 			return
 		}
-		fileName := cleanPath(fileHeader.Filename)
+		fileName := strings.TrimPrefix(cleanPath(fileHeader.Filename), "/")
 		defer file.Close()
 		dest, _ := ioutil.ReadAll(file)
 		
@@ -336,15 +350,13 @@ func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 			errorPage(w, r, http.StatusBadRequest, err.Error())
 			return
 		}
-		destPath := path.Join(c.FilesDirectory, user.Username, fileName)
 
-		f, err := os.OpenFile(destPath, os.O_WRONLY|os.O_CREATE, 0644)
+		// Store file in database
+		err = newFile(user.ID, fileName, dest)
 		if err != nil {
 			serverError(w, r, err)
 			return
 		}
-		defer f.Close()
-		io.Copy(f, bytes.NewReader(dest))
 	}
 	http.Redirect(w, r, "/my_site", http.StatusSeeOther)
 }
@@ -352,9 +364,7 @@ func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 func mySiteHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	// check auth
-	userFolder := getUserDirectory(user.Username)
-	// TODO error
-	files, _ := getMyFilesRecursive(userFolder, user.Username)
+	files, _ := getMyFilesRecursive("", user.Username)
 	tmpl := map[string]any{}
 	tmpl["Files"] = files
 	tmpl["CurrentDate"] = time.Now().Format("2006-01-02")
@@ -521,9 +531,16 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 
 func deleteFileHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
-	filePath := safeGetFilePath(user.Username, r.URL.Path[len("/delete/"):])
+	fileName := strings.TrimPrefix(cleanPath(r.URL.Path[len("/delete/"):]), "/")
 	if r.Method == "POST" {
-		os.Remove(filePath) // TODO handle error
+		// Get file from database and delete it
+		file, err := getFileByName(user.Username, fileName)
+		if err == nil {
+			err = deleteFile(file.ID)
+			if err != nil {
+				log.Printf("Error deleting file %s for user %s: %v", fileName, user.Username, err)
+			}
+		}
 	}
 	http.Redirect(w, r, "/my_site", http.StatusSeeOther)
 }
@@ -544,12 +561,9 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 	serveHTML(w, r, "admin", tmpl)
 }
 
-// Server a user's file
-// TODO replace with gemini proxy
-// Here be dragons
+// Server a user's file from database
 func userFile(w http.ResponseWriter, r *http.Request) {
 	var userName string
-	// stop annoying bots
 
 	custom := domains[r.Host]
 	if custom != "" {
@@ -563,12 +577,8 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := cleanPath(unescaped)
-	var isDir bool
-	fullPath := path.Join(c.FilesDirectory, userName, p) // TODO rename filepath
-	stat, err := os.Stat(fullPath)
-	if stat != nil {
-		isDir = stat.IsDir()
-	}
+	
+	// Handle special redirects
 	if strings.HasSuffix(p, "index.gmi") {
 		http.Redirect(w, r, path.Dir(p), http.StatusMovedPermanently)
 		return
@@ -578,47 +588,64 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 		forbiddenError(w, r)
 		return
 	}
-	if r.URL.Path == "/gemlog/atom.xml" && os.IsNotExist(err) {
-		w.Header().Set("Content-Type", "application/atom+xml")
-		// TODO set always somehow
-		feed := generateFeedFromUser(userName)
-		atomString := feed.toAtomFeed()
-		io.Copy(w, strings.NewReader(atomString))
-		return
+	
+	// Handle special gemlog atom feed
+	if r.URL.Path == "/gemlog/atom.xml" {
+		if !fileExistsInDB(userName, strings.TrimPrefix(p, "/")) {
+			w.Header().Set("Content-Type", "application/atom+xml")
+			feed := generateFeedFromUser(userName)
+			atomString := feed.toAtomFeed()
+			io.Copy(w, strings.NewReader(atomString))
+			return
+		}
 	}
 
 	var geminiContent string
-	fullStat, err := os.Stat(path.Join(fullPath, "index.gmi"))
-	if isDir {
-		// redirect slash
-		if !strings.HasSuffix(r.URL.Path, "/") {
-			http.Redirect(w, r, p+"/", http.StatusSeeOther)
+	var modTime time.Time
+	
+	// First try to get the requested file
+	fileName := strings.TrimPrefix(p, "/")
+	if fileName == "" {
+		fileName = "index.gmi"
+	}
+	
+	fileContent, fileModTime, err := serveFileFromDB(userName, fileName)
+	
+	// If file doesn't exist, try special cases
+	if err != nil {
+		// Try index.gmi for directory requests
+		if p == "/" || strings.HasSuffix(p, "/") {
+			indexFile := fileName
+			if fileName == "" || strings.HasSuffix(fileName, "/") {
+				indexFile = strings.TrimSuffix(fileName, "/") + "/index.gmi"
+			}
+			fileContent, fileModTime, err = serveFileFromDB(userName, indexFile)
 		}
-		if os.IsNotExist(err) {
+		
+		// If still no file found, try special pages
+		if err != nil {
 			if p == "/gemlog" {
 				geminiContent = generateGemfeedPage(userName)
+				modTime = time.Now()
 			} else {
-				geminiContent = generateFolderPage(fullPath)
+				errorPage(w, r, http.StatusNotFound, "")
+				return
 			}
 		} else {
-			fullPath = path.Join(fullPath, "index.gmi")
+			modTime = fileModTime
 		}
-		if fullStat != nil {
-			stat = fullStat // wonky
-		}
+	} else {
+		modTime = fileModTime
 	}
-	if geminiContent == "" && os.IsNotExist(err) {
-		errorPage(w, r, http.StatusNotFound, "")
-		return
-	}
-	// Dumb content negotiation
+
+	// Content negotiation
 	_, raw := r.URL.Query()["raw"]
 	acceptsGemini := strings.Contains(r.Header.Get("Accept"), "text/gemini")
-	if !raw && !acceptsGemini && (isGemini(fullPath) || geminiContent != "") {
+	
+	if !raw && !acceptsGemini && (isGemini(fileName) || geminiContent != "") {
 		var htmlDoc string
 		if geminiContent == "" {
-			file, _ := ioutil.ReadFile(fullPath)
-			reader := gmi2html.NewReader(strings.NewReader(string(file)))
+			reader := gmi2html.NewReader(strings.NewReader(string(fileContent)))
 			reader.InlineImages = true
 			htmlDoc = reader.HTMLString()
 		} else {
@@ -646,9 +673,14 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		breader := bytes.NewReader(buff.Bytes())
-		http.ServeContent(w, r, "", stat.ModTime(), breader)
+		http.ServeContent(w, r, "", modTime, breader)
 	} else {
-		http.ServeFile(w, r, fullPath)
+		// Serve the raw file content
+		if geminiContent != "" {
+			fileContent = []byte(geminiContent)
+		}
+		breader := bytes.NewReader(fileContent)
+		http.ServeContent(w, r, fileName, modTime, breader)
 	}
 }
 

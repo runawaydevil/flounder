@@ -6,14 +6,13 @@ import (
 	"database/sql"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"log"
+	"mime"
 	"os"
 	"path"
-	"path/filepath"
-	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -210,9 +209,19 @@ And here's a guide to the text format that this site uses to create pages. These
 Have fun!`
 	// Redundant cleanPath call just in case.
 	username = cleanPath(username)[1:]
-	os.Mkdir(path.Join(c.FilesDirectory, username), os.ModePerm)
-	ioutil.WriteFile(path.Join(c.FilesDirectory, username, "index.gmi"), []byte(baseIndex), 0644)
-	os.Mkdir(path.Join(c.FilesDirectory, username), os.ModePerm)
+	
+	// Get user ID to store the file
+	user, err := getUserByName(username)
+	if err != nil {
+		return err
+	}
+	
+	// Create index.gmi file in database instead of filesystem
+	err = newFile(user.ID, "index.gmi", []byte(baseIndex))
+	if err != nil {
+		return err
+	}
+	
 	return nil
 }
 func renameUser(oldUsername string, newUsername string) error {
@@ -243,16 +252,22 @@ func renameUser(oldUsername string, newUsername string) error {
 }
 
 func deleteUser(username string) error {
-	_, err := DB.Exec("DELETE FROM user WHERE username = $1", username)
+	user, err := getUserByName(username)
 	if err != nil {
 		return err
 	}
-	username = cleanPath(username)
-	err = os.RemoveAll(path.Join(c.FilesDirectory, username))
+	
+	// Delete user's files from database
+	err = deleteUserFiles(user.ID)
 	if err != nil {
-		// bad state
 		return err
 	}
+	
+	_, err = DB.Exec("DELETE FROM user WHERE username = $1", username)
+	if err != nil {
+		return err
+	}
+	
 	log.Println("Deleted user", username)
 	return nil
 }
@@ -261,49 +276,67 @@ func deleteUser(username string) error {
 // make sure user is a clean string
 func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache this function
 	result := []*File{}
-	dir := c.FilesDirectory
+	
+	var query string
+	var args []interface{}
+	
 	if user != "" {
-		dir = path.Join(dir, user)
-	}
-	err := filepath.Walk(dir, func(thepath string, info os.FileInfo, err error) error {
+		// Get files for specific user
+		userObj, err := getUserByName(user)
 		if err != nil {
-			log.Printf("Failure accessing a path %q: %v\n", thepath, err)
-			return err // think about
+			return nil, err
 		}
-		if info.Name() == "bl4kers" {
-			// Lazy hack
-			return filepath.SkipDir
+		query = "SELECT f.name, f.updated, u.username FROM files f JOIN user u ON f.authorid = u.id WHERE f.authorid = ? ORDER BY f.updated DESC"
+		args = []interface{}{userObj.ID}
+	} else {
+		// Get recent files from all users
+		query = "SELECT f.name, f.updated, u.username FROM files f JOIN user u ON f.authorid = u.id WHERE u.active = true ORDER BY f.updated DESC"
+		args = []interface{}{}
+	}
+	
+	// Add hidden file filter if not admin
+	if !admin {
+		if user != "" {
+			query = "SELECT f.name, f.updated, u.username FROM files f JOIN user u ON f.authorid = u.id WHERE f.authorid = ? AND f.name NOT LIKE '" + HiddenFolder + "%' ORDER BY f.updated DESC"
+		} else {
+			query = "SELECT f.name, f.updated, u.username FROM files f JOIN user u ON f.authorid = u.id WHERE u.active = true AND f.name NOT LIKE '" + HiddenFolder + "%' ORDER BY f.updated DESC"
 		}
-		if !admin && info.IsDir() && info.Name() == HiddenFolder {
-			return filepath.SkipDir
-		}
-		// make this do what it should
-		if !info.IsDir() && !(strings.HasPrefix(info.Name(), HiddenFolder) && !admin) {
-			res := fileFromPath(thepath)
-			result = append(result, &res)
-		}
-		return nil
-	})
+	}
+	
+	rows, err := DB.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
-	sort.Slice(result, func(i, j int) bool {
-		return result[i].UpdatedTime.After(result[j].UpdatedTime)
-	})
-	// if many in a row, truncate
+	defer rows.Close()
+	
+	for rows.Next() {
+		var fileName string
+		var updatedTime time.Time
+		var creator string
+		
+		err = rows.Scan(&fileName, &updatedTime, &creator)
+		if err != nil {
+			return nil, err
+		}
+		
+		file := File{
+			Creator:     creator,
+			Name:        fileName,
+			UpdatedTime: updatedTime,
+			TimeAgo:     timeago(updatedTime),
+			Host:        c.Host,
+		}
+		result = append(result, &file)
+	}
+	
+	// If getting files for all users, limit to one file per user
 	if user == "" {
 		newResult := []*File{}
+		seen := make(map[string]bool)
 		for _, f := range result {
-			var already bool
-			// slow hack
-			for _, ff := range newResult {
-				if ff.Creator == f.Creator {
-					already = true
-					break
-				}
-			}
-			if !already {
+			if !seen[f.Creator] {
 				newResult = append(newResult, f)
+				seen[f.Creator] = true
 			}
 		}
 		result = newResult
@@ -313,20 +346,30 @@ func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache t
 		result = result[:50]
 	}
 	return result, nil
-} // todo clean up paths
+}
 
 func getMyFilesRecursive(p string, creator string) ([]File, error) {
-	result := []File{}
-	files, err := ioutil.ReadDir(p)
+	// This function is now used to get files for a user from database
+	// The p parameter is ignored as we're using database now
+	user, err := getUserByName(creator)
 	if err != nil {
 		return nil, err
 	}
+	
+	files, err := getUserFiles(user.ID)
+	if err != nil {
+		return nil, err
+	}
+	
+	result := []File{}
 	for _, file := range files {
-		fullPath := path.Join(p, file.Name())
-		f := fileFromPath(fullPath)
-		f.IsText = isTextFile(fullPath)
-		if file.IsDir() {
-			f.Children, err = getMyFilesRecursive(path.Join(p, file.Name()), creator)
+		f := File{
+			Creator:     creator,
+			Name:        file.Name,
+			UpdatedTime: file.Updated,
+			TimeAgo:     timeago(file.Updated),
+			IsText:      isTextFileDB(file.Name, file.Content),
+			Host:        c.Host,
 		}
 		result = append(result, f)
 	}
@@ -338,8 +381,13 @@ func newFile(authorid int, name string, content []byte) error {
 	return err
 }
 
-func updateFile(id, name, content string) error {
-	_, err := DB.Exec("update file set name=?, content=? where id = ?)",name, content, id)
+func newFileWithTimestamps(authorid int, name string, content []byte, created, updated time.Time) error {
+	_, err := DB.Exec("insert into files(authorid,name,content,created,updated) values (?,?,?,?,?)",authorid,name,content,created,updated)
+	return err
+}
+
+func updateFile(id int, name string, content []byte) error {
+	_, err := DB.Exec("update files set name=?, content=?, updated=current_timestamp where id = ?", name, content, id)
 	return err
 }
 
@@ -353,7 +401,7 @@ type FileDB struct {
 }
 func getFileByID(id int) (*FileDB, error) {
 	var f FileDB
-	row := DB.QueryRow("select id,authorid,name,content,created,updated where id = ?",id)
+	row := DB.QueryRow("select id,authorid,name,content,created,updated from files where id = ?", id)
 	err := row.Scan(&f.ID, &f.AuthorID, &f.Name, &f.Content, &f.Created, &f.Updated)
 	if err != nil {
 		return nil, err
@@ -361,9 +409,104 @@ func getFileByID(id int) (*FileDB, error) {
 	return &f, nil
 }
 
-// TODO
-func getFileByName(author, name string) (File, error) {
-	return File{}, nil
+func getFileByName(author, name string) (*FileDB, error) {
+	user, err := getUserByName(author)
+	if err != nil {
+		return nil, err
+	}
+	var f FileDB
+	row := DB.QueryRow("select id,authorid,name,content,created,updated from files where authorid = ? and name = ?", user.ID, name)
+	err = row.Scan(&f.ID, &f.AuthorID, &f.Name, &f.Content, &f.Created, &f.Updated)
+	if err != nil {
+		return nil, err
+	}
+	return &f, nil
+}
+
+func getUserFiles(authorID int) ([]*FileDB, error) {
+	rows, err := DB.Query("select id,authorid,name,content,created,updated from files where authorid = ? order by name", authorID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	
+	var files []*FileDB
+	for rows.Next() {
+		var f FileDB
+		err = rows.Scan(&f.ID, &f.AuthorID, &f.Name, &f.Content, &f.Created, &f.Updated)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, &f)
+	}
+	return files, nil
+}
+
+func deleteFile(id int) error {
+	_, err := DB.Exec("delete from files where id = ?", id)
+	return err
+}
+
+func deleteUserFiles(authorID int) error {
+	_, err := DB.Exec("delete from files where authorid = ?", authorID)
+	return err
+}
+
+// Helper function to serve file content from database
+func serveFileFromDB(authorName, fileName string) ([]byte, time.Time, error) {
+	file, err := getFileByName(authorName, fileName)
+	if err != nil {
+		return nil, time.Time{}, err
+	}
+	return file.Content, file.Updated, nil
+}
+
+// Helper function to check if file exists in database  
+func fileExistsInDB(authorName, fileName string) bool {
+	_, err := getFileByName(authorName, fileName)
+	return err == nil
+}
+
+// Helper function to get file info from database for File struct
+func fileFromDB(authorName, fileName string) (File, error) {
+	file, err := getFileByName(authorName, fileName)
+	if err != nil {
+		return File{}, err
+	}
+	
+	return File{
+		Creator:     authorName,
+		Name:        fileName,
+		UpdatedTime: file.Updated,
+		TimeAgo:     timeago(file.Updated),
+		IsText:      isTextFileDB(fileName, file.Content),
+		Host:        c.Host,
+	}, nil
+}
+
+// Check if content is text (similar to isTextFile but for database content)
+func isTextFileDB(fileName string, content []byte) bool {
+	// First check by extension
+	if strings.HasPrefix(mime.TypeByExtension(path.Ext(fileName)), "text") {
+		return true
+	}
+	
+	// Then check content
+	const max = 1024
+	checkBytes := content
+	if len(content) > max {
+		checkBytes = content[:max]
+	}
+	
+	for i, c := range string(checkBytes) {
+		if i+utf8.UTFMax > len(checkBytes) {
+			break
+		}
+		if c == 0xFFFD || c < ' ' && c != '\n' && c != '\t' && c != '\f' {
+			return false
+		}
+	}
+	return true
 }
 
 func createTablesIfDNE() {
@@ -379,11 +522,11 @@ func createTablesIfDNE() {
   domain TEXT NOT NULL default ""
 );
 
-create table if not exists file (
+create table if not exists files (
 id integer primary key,
 authorid integer not null,
 name text not null,
-content text,
+content blob,
 created datetime default current_timestamp,
 updated datetime default current_timestamp
 );
@@ -393,7 +536,8 @@ key text unique,
 value text
 );
 
-create index if not exists fnidx on file(name);
+create index if not exists fnidx on files(name);
+create index if not exists faidx on files(authorid);
 create index if not exists unidx on user(username);
 
 pragma journal_mode = wal;

@@ -20,6 +20,8 @@ require (
 	golang.org/x/time v0.11.0
 )
 
+replace git.sr.ht/~aw/gmi2html => ../gmi2html
+
 require (
 	github.com/gorilla/securecookie v1.1.2 // indirect
 	github.com/kr/fs v0.1.0 // indirect

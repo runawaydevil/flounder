@@ -193,16 +193,37 @@ func checkIfValidFile(username string, filename string, fileBytes []byte) error 
 	if len(fileBytes) > c.MaxFileBytes {
 		return fmt.Errorf("File too large. File was %d bytes, Max file size is %d", len(fileBytes), c.MaxFileBytes)
 	}
-	userFolder := getUserDirectory(username)
-	myFiles, err := getMyFilesRecursive(userFolder, username)
+	myFiles, err := getMyFilesRecursive("", username)
 	if err != nil {
 		return err
 	}
 	if len(myFiles) >= c.MaxFilesPerUser {
 		return fmt.Errorf("You have reached the max number of files. Delete some before uploading")
 	}
-	size, err := dirSize(userFolder)
-	if err != nil || size+int64(len(fileBytes)) > c.MaxUserBytes {
+	
+	// Calculate current user storage from database
+	user, err := getUserByName(username)
+	if err != nil {
+		return err
+	}
+	
+	var currentSize int64
+	rows, err := DB.Query("SELECT LENGTH(content) FROM files WHERE authorid = ?", user.ID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	
+	for rows.Next() {
+		var fileSize int64
+		err = rows.Scan(&fileSize)
+		if err != nil {
+			return err
+		}
+		currentSize += fileSize
+	}
+	
+	if currentSize+int64(len(fileBytes)) > c.MaxUserBytes {
 		return fmt.Errorf("You are out of storage space. Delete some files before continuing.")
 	}
 	return nil

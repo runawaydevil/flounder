@@ -27,6 +27,7 @@ func init() {
 
 func main() {
 	configPath := flag.String("c", "flounder.toml", "path to config file") // doesnt work atm
+	migrate := flag.Bool("migrate", false, "run filesystem to database migration")
 	flag.Parse()
 	StartTime = time.Now()
 	var err error
@@ -41,6 +42,12 @@ func main() {
 	log.SetOutput(os.Stdout)
 
 	initializeDB()
+
+	// Run migration if requested
+	if *migrate {
+		migrateCommand()
+		return
+	}
 
 	cookie := generateCookieKeyIfDNE()
 	SessionStore = sessions.NewCookieStore(cookie)
@@ -61,10 +68,10 @@ func main() {
 		runGeminiServer()
 		wg.Done()
 	}()
-	go func() {
-		runSFTPServer()
-		wg.Done()
-	}()
+	// go func() {
+		// runSFTPServer()
+		// wg.Done()
+	// }()
 	go func() {
 		runFingerServer()
 		wg.Done()
