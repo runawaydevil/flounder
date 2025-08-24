@@ -79,7 +79,6 @@ func fileFromPath(fullPath string) File {
 		TimeAgo:     timeago(updatedTime),
 		Host:        c.Host,
 	}
-
 }
 
 type User struct {
@@ -450,6 +449,61 @@ func deleteFile(id int) error {
 func deleteUserFiles(authorID int) error {
 	_, err := DB.Exec("delete from files where authorid = ?", authorID)
 	return err
+}
+
+// Get files in a "directory" by matching path prefix
+func getFilesInDirectory(authorName, dirPath string) ([]File, error) {
+	user, err := getUserByName(authorName)
+	if err != nil {
+		return nil, err
+	}
+	
+	// Normalize directory path
+	dirPath = strings.Trim(dirPath, "/")
+	if dirPath != "" {
+		dirPath = dirPath + "/"
+	}
+	
+	var query string
+	var args []interface{}
+	
+	if dirPath == "" {
+		// Root directory - get files that don't contain "/"
+		query = "SELECT name, updated FROM files WHERE authorid = ? AND name NOT LIKE '%/%' ORDER BY name"
+		args = []interface{}{user.ID}
+	} else {
+		// Subdirectory - get files that start with dirPath
+		query = "SELECT name, updated FROM files WHERE authorid = ? AND name LIKE ? ORDER BY name"
+		args = []interface{}{user.ID, dirPath + "%"}
+	}
+	
+	rows, err := DB.Query(query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	
+	var files []File
+	for rows.Next() {
+		var fileName string
+		var updatedTime time.Time
+		
+		err = rows.Scan(&fileName, &updatedTime)
+		if err != nil {
+			return nil, err
+		}
+		
+		file := File{
+			Creator:     authorName,
+			Name:        fileName,
+			UpdatedTime: updatedTime,
+			TimeAgo:     timeago(updatedTime),
+			Host:        c.Host,
+		}
+		files = append(files, file)
+	}
+	
+	return files, nil
 }
 
 // Helper function to serve file content from database

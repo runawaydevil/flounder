@@ -81,7 +81,7 @@ func isTextFile(fullPath string) bool {
 	return true
 }
 
-// get the user-reltaive local path from the filespath
+// get the user-relative local path from the filespath
 // NOTE -- dont use on unsafe input ( I think )
 func getLocalPath(filesPath string) string {
 	l := len(strings.Split(c.FilesDirectory, "/"))
@@ -92,6 +92,17 @@ func getCreator(filePath string) string {
 	l := len(strings.Split(c.FilesDirectory, "/"))
 	r := strings.Split(filePath, "/")[l]
 	return r
+}
+
+// safe
+func getUserDirectory(username string) string {
+	// extra filepath.clean just to be safe
+	userFolder := path.Join(c.FilesDirectory, cleanPath(username))
+	return userFolder
+}
+
+func safeGetFilePath(username string, filename string) string {
+	return path.Join(getUserDirectory(username), cleanPath(filename))
 }
 
 func isGemini(filename string) bool {
@@ -135,16 +146,6 @@ func GetIPFromRemoteAddress(remoteAddress string) string {
 	return remoteAddress
 }
 
-// safe
-func getUserDirectory(username string) string {
-	// extra filepath.clean just to be safe
-	userFolder := path.Join(c.FilesDirectory, cleanPath(username))
-	return userFolder
-}
-
-func safeGetFilePath(username string, filename string) string {
-	return path.Join(getUserDirectory(username), cleanPath(filename))
-}
 
 // Safe
 func cleanPath(thepath string) string {
@@ -283,4 +284,35 @@ func zipit(source string, target io.Writer) error {
 	archive.Close()
 
 	return err
+}
+
+func createDatabaseZip(authorID int, target io.Writer) error {
+	archive := zip.NewWriter(target)
+	defer archive.Close()
+
+	// Get all files for the user from database
+	files, err := getUserFiles(authorID)
+	if err != nil {
+		return err
+	}
+
+	for _, file := range files {
+		header := &zip.FileHeader{
+			Name:     file.Name,
+			Modified: file.Updated,
+			Method:   zip.Deflate,
+		}
+
+		writer, err := archive.CreateHeader(header)
+		if err != nil {
+			return err
+		}
+
+		_, err = writer.Write(file.Content)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
 }

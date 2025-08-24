@@ -59,7 +59,7 @@ func main() {
 	refreshDomainMap()
 
 	wg := new(sync.WaitGroup)
-	wg.Add(3)
+	wg.Add(2)
 	go func() {
 		runHTTPServer()
 		wg.Done()
@@ -72,9 +72,9 @@ func main() {
 		// runSFTPServer()
 		// wg.Done()
 	// }()
-	go func() {
-		runFingerServer()
-		wg.Done()
-	}()
+	// go func() {
+		// runFingerServer()
+		// wg.Done()
+	// }()
 	wg.Wait()
 }

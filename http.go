@@ -433,19 +433,6 @@ func myAccountHandler(w http.ResponseWriter, r *http.Request) {
 		_ = t.ExecuteTemplate(w, "me.html", data)
 	}
 }
-
-func archiveHandler(w http.ResponseWriter, r *http.Request) {
-	authUser := getAuthUser(r)
-	if r.Method == "GET" {
-		userFolder := getUserDirectory(authUser.Username)
-		err := zipit(userFolder, w)
-		if err != nil {
-			serverError(w, r, err)
-			return
-		}
-
-	}
-}
 func loginHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl := map[string]any{}
 	if r.Method == "GET" {
@@ -576,7 +563,12 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 		serverError(w, r, err)
 		return
 	}
+	// Preserve trailing slash for directory detection
+	hasTrailingSlash := strings.HasSuffix(unescaped, "/")
 	p := cleanPath(unescaped)
+	if hasTrailingSlash && p != "/" {
+		p = p + "/"
+	}
 	
 	// Handle special redirects
 	if strings.HasSuffix(p, "index.gmi") {
@@ -615,11 +607,25 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		// Try index.gmi for directory requests
 		if p == "/" || strings.HasSuffix(p, "/") {
-			indexFile := fileName
-			if fileName == "" || strings.HasSuffix(fileName, "/") {
-				indexFile = strings.TrimSuffix(fileName, "/") + "/index.gmi"
+			var indexFile string
+			dirPath := strings.TrimPrefix(strings.TrimSuffix(p, "/"), "/")
+			if dirPath == "" {
+				indexFile = "index.gmi"
+			} else {
+				indexFile = dirPath + "/index.gmi"
 			}
 			fileContent, fileModTime, err = serveFileFromDB(userName, indexFile)
+			
+			// If no index.gmi, generate directory listing
+			if err != nil {
+				geminiContent = generateDirectoryPage(userName, dirPath)
+				if geminiContent != "" {
+					modTime = time.Now()
+					err = nil // Clear error since we have content
+				}
+			} else {
+				modTime = fileModTime
+			}
 		}
 		
 		// If still no file found, try special pages
@@ -631,8 +637,6 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 				errorPage(w, r, http.StatusNotFound, "")
 				return
 			}
-		} else {
-			modTime = fileModTime
 		}
 	} else {
 		modTime = fileModTime
@@ -865,7 +869,6 @@ func runHTTPServer() {
 		r.Use(LoginRequired)
 		r.HandleFunc("/my_site", mySiteHandler)
 		r.HandleFunc("/me", myAccountHandler)
-		r.HandleFunc("/my_site/flounder-archive.zip", archiveHandler)
 		r.HandleFunc("/admin", adminHandler)
 		r.HandleFunc("/edit/*", editFileHandler)
 		// TODO split out -- requires flash

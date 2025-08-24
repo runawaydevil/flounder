@@ -4,10 +4,7 @@ import (
 	"bytes"
 	"context"
 	"io"
-	"io/ioutil"
 	"log"
-	"os"
-	"path"
 	"strings"
 	"text/template"
 	"time"
@@ -28,27 +25,40 @@ func generateGemfeedPage(user string) string {
 	return buff.String()
 }
 
-func generateFolderPage(fullpath string) string {
-	files, _ := ioutil.ReadDir(fullpath)
-	var renderedFiles = []File{}
-	for _, file := range files {
-		// Very awkward
-		res := fileFromPath(path.Join(fullpath, file.Name()))
-		renderedFiles = append(renderedFiles, res)
+func generateDirectoryPage(userName, dirPath string) string {
+	files, err := getFilesInDirectory(userName, dirPath)
+	if err != nil {
+		log.Printf("Error getting directory listing for %s/%s: %v", userName, dirPath, err)
+		return ""
 	}
+	
+	// Load templates properly
+	tmpl, err := template.New("folder.gmi").Funcs(
+		template.FuncMap{
+			"urlencode": func(s string) string {
+				return strings.Replace(s, " ", "%20", -1)
+			},
+		}).ParseFS(viewBundle, "templates/folder.gmi")
+	if err != nil {
+		log.Printf("Error loading folder template: %v", err)
+		return ""
+	}
+	
 	var buff bytes.Buffer
 	data := struct {
 		Host   string
 		Folder string
 		Files  []File
-	}{c.Host, getLocalPath(fullpath), renderedFiles}
-	err := t.ExecuteTemplate(&buff, "folder.gmi", data)
+	}{c.Host, dirPath, files}
+	
+	err = tmpl.Execute(&buff, data)
 	if err != nil {
-		log.Println(err)
+		log.Printf("Error executing folder template: %v", err)
 		return ""
 	}
 	return buff.String()
 }
+
 
 func gmiIndex(w gmi.ResponseWriter, r *gmi.Request) {
 	t, err := template.ParseFiles("templates/index.gmi")
@@ -89,22 +99,58 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 	} else {
 		userName = cleanPath(strings.Split(r.URL.Host, ".")[0])[1:] // clean probably unnecessary
 	}
+	// Preserve trailing slash for directory detection  
+	hasTrailingSlash := strings.HasSuffix(r.URL.Path, "/")
 	fileName := cleanPath(r.URL.Path)
+	if hasTrailingSlash && fileName != "/" {
+		fileName = fileName + "/"
+	}
 	if strings.HasPrefix(fileName, "/"+HiddenFolder) {
 		w.WriteHeader(gmi.StatusNotFound, "Not found")
 		return
 	}
-	fullPath := path.Join(c.FilesDirectory, userName, fileName)
-	if fileName == "/gemlog" { // temp hack
-		_, err := os.Stat(path.Join(fullPath, "index.gmi"))
-		if err != nil {
+
+	// Handle directory requests (paths ending with /)
+	if strings.HasSuffix(fileName, "/") || fileName == "" {
+		// First try to find index.gmi in the directory
+		var indexFile string
+		if fileName == "" || fileName == "/" {
+			indexFile = "index.gmi"
+		} else {
+			indexFile = strings.TrimPrefix(fileName, "/") + "index.gmi"
+		}
+		
+		if fileExistsInDB(userName, indexFile) {
+			fileContent, _, err := serveFileFromDB(userName, indexFile)
+			if err == nil {
+				w.WriteHeader(gmi.StatusSuccess, "text/gemini")
+				w.Write(fileContent)
+				return
+			}
+		}
+		
+		// No index.gmi found, generate directory listing
+		dirPath := strings.TrimPrefix(strings.TrimSuffix(fileName, "/"), "/")
+		directoryContent := generateDirectoryPage(userName, dirPath)
+		if directoryContent != "" {
+			w.WriteHeader(gmi.StatusSuccess, "text/gemini")
+			io.Copy(w, strings.NewReader(directoryContent))
+			return
+		}
+	}
+	
+	// Handle special cases
+	if fileName == "/gemlog" {
+		// Check if gemlog/index.gmi exists in database
+		if !fileExistsInDB(userName, "gemlog/index.gmi") {
 			w.WriteHeader(gmi.StatusSuccess, "text/gemini")
 			io.Copy(w, strings.NewReader(generateGemfeedPage(userName)))
 			return
 		}
+		fileName = "/gemlog/index.gmi"
 	} else if fileName == "/gemlog/atom.xml" {
-		_, err := os.Stat(fullPath)
-		if err != nil {
+		// Check if the atom file exists in database
+		if !fileExistsInDB(userName, "gemlog/atom.xml") {
 			w.WriteHeader(gmi.StatusSuccess, "application/atom+xml")
 			feed := generateFeedFromUser(userName)
 			atomString := feed.toAtomFeed()
@@ -112,11 +158,17 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 			return
 		}
 	}
-	if fileName == "" { // mess
-		fileName = "/"
+
+	// Serve file from database
+	dbFileName := strings.TrimPrefix(fileName, "/")
+	fileContent, _, err := serveFileFromDB(userName, dbFileName)
+	if err != nil {
+		w.WriteHeader(gmi.StatusNotFound, "Not found")
+		return
 	}
 
-	gmi.ServeFile(w, os.DirFS(path.Join(c.FilesDirectory, userName)), fileName)
+	w.WriteHeader(gmi.StatusSuccess, "text/gemini")
+	w.Write(fileContent)
 }
 
 var certificates = certificate.Store{}
