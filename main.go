@@ -28,6 +28,7 @@ func init() {
 func main() {
 	configPath := flag.String("c", "flounder.toml", "path to config file") // doesnt work atm
 	migrate := flag.Bool("migrate", false, "run filesystem to database migration")
+	backup := flag.Bool("backup", false, "run database backup and exit")
 	flag.Parse()
 	StartTime = time.Now()
 	var err error
@@ -49,6 +50,14 @@ func main() {
 		return
 	}
 
+	// Run backup if requested
+	if *backup {
+		log.Println("Running manual database backup...")
+		runBackups()
+		listBackups()
+		return
+	}
+
 	cookie := generateCookieKeyIfDNE()
 	SessionStore = sessions.NewCookieStore(cookie)
 	if Debug  == "debug" {
@@ -57,6 +66,9 @@ func main() {
 	}
 	// load domains in memory
 	refreshDomainMap()
+
+	// Start backup service
+	startBackupJob()
 
 	wg := new(sync.WaitGroup)
 	wg.Add(2)
