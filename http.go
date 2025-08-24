@@ -6,6 +6,9 @@ import (
 	"embed"
 	"fmt"
 	"html/template"
+	"image"
+	"image/jpeg"
+	"image/png"
 	"io"
 	"io/ioutil"
 	"log"
@@ -136,6 +139,20 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.HasSuffix(r.URL.Path, "atom.xml") {
 		username = cleanPath(r.URL.Path[len("/updates/") : len(r.URL.Path)-len("atom.xml")])[1:]
+	} else {
+		username = cleanPath(r.URL.Path[len("/updates/"):])[1:]
+	}
+	
+	// Check if user exists
+	if username != "" {
+		_, err := getUserByName(username)
+		if err != nil {
+			errorPage(w, r, http.StatusNotFound, "User not found")
+			return
+		}
+	}
+	
+	if strings.HasSuffix(r.URL.Path, "atom.xml") {
 		w.Header().Set("Content-Type", "application/atom+xml")
 		// build atom feed
 		files, err := getUpdatedFiles(admin, username)
@@ -164,9 +181,8 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		io.Copy(w, strings.NewReader(res))
 		return
-	} else {
-		username = cleanPath(r.URL.Path[len("/updates/"):])[1:]
 	}
+	
 	files, err := getUpdatedFiles(admin, username)
 	if err != nil {
 		serverError(w, r, err)
@@ -265,6 +281,36 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 	serveHTML(w, r, "edit_file", tmpl)
 }
 
+func stripEXIF(data []byte, fileName string) ([]byte, error) {
+	ext := strings.ToLower(path.Ext(fileName))
+	
+	// Only process image files
+	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" {
+		return data, nil
+	}
+	
+	// Decode the image
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return data, err // Return original data if can't decode
+	}
+	
+	// Re-encode the image without EXIF data
+	var buf bytes.Buffer
+	switch ext {
+	case ".jpg", ".jpeg":
+		err = jpeg.Encode(&buf, img, &jpeg.Options{Quality: 95})
+	case ".png":
+		err = png.Encode(&buf, img)
+	}
+	
+	if err != nil {
+		return data, err // Return original data if can't encode
+	}
+	
+	return buf.Bytes(), nil
+}
+
 func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {
 		user := getAuthUser(r)
@@ -278,6 +324,13 @@ func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 		fileName := cleanPath(fileHeader.Filename)
 		defer file.Close()
 		dest, _ := ioutil.ReadAll(file)
+		
+		// Strip EXIF data from images
+		dest, err = stripEXIF(dest, fileName)
+		if err != nil {
+			log.Printf("Warning: Failed to strip EXIF from %s: %v", fileName, err)
+		}
+		
 		err = checkIfValidFile(user.Username, fileName, dest)
 		if err != nil {
 			errorPage(w, r, http.StatusBadRequest, err.Error())
