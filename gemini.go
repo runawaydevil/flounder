@@ -153,6 +153,10 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 		if !fileExistsInDB(userName, "gemlog/atom.xml") {
 			w.WriteHeader(gmi.StatusSuccess, "application/atom+xml")
 			feed := generateFeedFromUser(userName)
+			if feed == nil {
+				w.WriteHeader(gmi.StatusTemporaryFailure, "Feed generation failed")
+				return
+			}
 			atomString := feed.toAtomFeed()
 			io.Copy(w, strings.NewReader(atomString))
 			return
