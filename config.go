@@ -26,7 +26,6 @@ type Config struct {
 	MaxUserBytes    int64
 	CookieStoreKey  string
 	EnableSFTP      bool
-	SiteTitle       string
 	HttpPort        int
 }
 
@@ -43,7 +42,6 @@ func getConfig(filename string) (Config, error) {
 	config.FilesDirectory, _ = filepath.Abs(config.FilesDirectory)
 
 	config.HttpPort = 8165
-	config.SiteTitle = "flounder" // TODO just hardcode this
 	config.EnableSFTP = true
 	config.MaxFileBytes = 1000000  // 1MB
 	config.MaxUserBytes = 10000000 // 10 MB

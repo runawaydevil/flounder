@@ -1,7 +1,7 @@
 {{$host := .Host}}
-# {{.SiteTitle}}!
+# flounder!
 
-Welcome to {{.SiteTitle}}, a free home for Gemini capsules. {{.SiteTitle}} hosts small Gemini web pages over https and Gemini. Right now, the only way to make an account is via the https portal. Feel free to make an account and join if you'd like!
+Welcome to flounder, a free home for Gemini capsules. flounder hosts small Gemini web pages over https and Gemini. Right now, the only way to make an account is via the https portal. Feel free to make an account and join if you'd like!
 
 => https://{{$host}} View on HTTPS
 => gemini://admin.{{$host}} Admin page

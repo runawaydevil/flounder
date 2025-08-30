@@ -78,7 +78,7 @@ func gmiIndex(w gmi.ResponseWriter, r *gmi.Request) {
 		Users     []string
 	}{
 		Host:      c.Host,
-		SiteTitle: c.SiteTitle,
+		SiteTitle: "flounder",
 		Files:     files,
 		Users:     users,
 	}
