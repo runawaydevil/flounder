@@ -15,6 +15,9 @@ import (
 
 func generateGemfeedPage(user string) string {
 	feed := generateFeedFromUser(user)
+	if feed == nil {
+		return ""
+	}
 	data := struct {
 		Host        string
 		Title       string
