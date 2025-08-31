@@ -8,7 +8,6 @@ require (
 	git.sr.ht/~adnano/go-gemini v0.2.6
 	git.sr.ht/~aw/gmi2html v0.1.5
 	git.sr.ht/~aw/gorilla-feeds v1.1.4
-	github.com/BurntSushi/toml v1.5.0
 	github.com/go-chi/chi/v5 v5.2.3
 	github.com/go-chi/hostrouter v0.3.0
 	github.com/go-chi/httplog/v2 v2.1.1
@@ -21,6 +20,7 @@ require (
 )
 
 replace git.sr.ht/~aw/gmi2html => ../gmi2html
+
 replace git.sr.ht/~adnano/go-gemini v0.2.6 => ../go-gemini
 
 require (
