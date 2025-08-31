@@ -21,6 +21,7 @@ require (
 )
 
 replace git.sr.ht/~aw/gmi2html => ../gmi2html
+replace git.sr.ht/~adnano/go-gemini v0.2.6 => ../go-gemini
 
 require (
 	github.com/gorilla/securecookie v1.1.2 // indirect

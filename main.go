@@ -2,9 +2,9 @@ package main
 
 import (
 	"flag"
-	"time"
-	"net/http"
 	"math/rand"
+	"net/http"
+	"time"
 
 	"log"
 	"os"
@@ -15,40 +15,34 @@ import (
 
 //go:debug http2server=0
 
-var c Config // global var to hold static configuration
+var c Config     // global var to hold static configuration
 var Debug string // debug mode
 var StartTime time.Time
 
 var BuildCommit string // version
 
 func init() {
-    rand.Seed(time.Now().UnixNano())
+	rand.Seed(time.Now().UnixNano())
 }
 
 func main() {
-	configPath := flag.String("c", "flounder.toml", "path to config file") // doesnt work atm
-	migrate := flag.Bool("migrate", false, "run filesystem to database migration")
+	dbfile := flag.String("c", "flounder.db", "path to db file") // doesnt work atm
 	backup := flag.Bool("backup", false, "run database backup and exit")
 	flag.Parse()
 	StartTime = time.Now()
 	var err error
-	c, err = getConfig(*configPath)
+	c, err = getConfig()
 	if BuildCommit != "" {
 		BuildCommit = BuildCommit[:7]
 		c.BuildCommit = BuildCommit
 	}
+	c.DBFile = *dbfile
 	if err != nil {
 		log.Fatal(err)
 	}
 	log.SetOutput(os.Stdout)
 
 	initializeDB()
-
-	// Run migration if requested
-	if *migrate {
-		migrateCommand()
-		return
-	}
 
 	// Run backup if requested
 	if *backup {
@@ -60,7 +54,7 @@ func main() {
 
 	cookie := generateCookieKeyIfDNE()
 	SessionStore = sessions.NewCookieStore(cookie)
-	if Debug  == "debug" {
+	if Debug == "debug" {
 		SessionStore.Options.Secure = false
 		SessionStore.Options.SameSite = http.SameSiteLaxMode
 	}
@@ -81,8 +75,8 @@ func main() {
 		wg.Done()
 	}()
 	// go func() {
-		// runSFTPServer()
-		// wg.Done()
+	// runSFTPServer()
+	// wg.Done()
 	// }()
 	go func() {
 		runFingerServer()

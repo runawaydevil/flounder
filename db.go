@@ -2,13 +2,12 @@ package main
 
 import (
 	"crypto/rand"
-	mrand "math/rand"
 	"database/sql"
 	"fmt"
 	"io"
 	"log"
+	mrand "math/rand"
 	"mime"
-	"os"
 	"path"
 	"strings"
 	"time"
@@ -31,7 +30,7 @@ func initializeDB() {
 func checkLogin(name string, password string) (int, error) {
 	row := DB.QueryRow("SELECT id, password_hash FROM user where username = $1 OR email = $1", name)
 	var db_password []byte
-	var id int 
+	var id int
 	err := row.Scan(&id, &db_password)
 	if err != nil {
 		if strings.Contains(err.Error(), "no rows") {
@@ -50,12 +49,12 @@ func checkLogin(name string, password string) (int, error) {
 var letterRunes = []rune("abcdefgh0123456789")
 
 func randStringRunes(n int) string {
-    b := make([]rune, n)
-    for i := range b {
+	b := make([]rune, n)
+	for i := range b {
 		// TODO crypto rand
-        b[i] = letterRunes[mrand.Intn(len(letterRunes))]
-    }
-    return string(b)
+		b[i] = letterRunes[mrand.Intn(len(letterRunes))]
+	}
+	return string(b)
 }
 
 type File struct { // also folders
@@ -68,9 +67,8 @@ type File struct { // also folders
 	Host        string
 }
 
-
 type User struct {
-	ID int
+	ID        int
 	Username  string
 	Email     string
 	Active    bool
@@ -196,19 +194,19 @@ And here's a guide to the text format that this site uses to create pages. These
 Have fun!`
 	// Redundant cleanPath call just in case.
 	username = cleanPath(username)[1:]
-	
+
 	// Get user ID to store the file
 	user, err := getUserByName(username)
 	if err != nil {
 		return err
 	}
-	
+
 	// Create index.gmi file in database instead of filesystem
 	err = newFile(user.ID, "index.gmi", []byte(baseIndex))
 	if err != nil {
 		return err
 	}
-	
+
 	return nil
 }
 func renameUser(oldUsername string, newUsername string) error {
@@ -226,19 +224,6 @@ func renameUser(oldUsername string, newUsername string) error {
 	} else if err != nil {
 		return err
 	}
-	// No longer need to rename filesystem directory since files are stored in database
-	// If migration from filesystem is still in progress, we might need to handle this
-	if c.FilesDirectory != "" {
-		userFolder := path.Join(c.FilesDirectory, oldUsername)
-		newUserFolder := path.Join(c.FilesDirectory, newUsername)
-		if _, err := os.Stat(userFolder); err == nil {
-			err = os.Rename(userFolder, newUserFolder)
-			if err != nil {
-				log.Printf("Warning: failed to rename filesystem directory during user rename: %v", err)
-				// Continue anyway since files are in database
-			}
-		}
-	}
 	log.Printf("Changed username from %s to %s", oldUsername, newUsername)
 	return nil
 }
@@ -248,18 +233,18 @@ func deleteUser(username string) error {
 	if err != nil {
 		return err
 	}
-	
+
 	// Delete user's files from database
 	err = deleteUserFiles(user.ID)
 	if err != nil {
 		return err
 	}
-	
+
 	_, err = DB.Exec("DELETE FROM user WHERE username = $1", username)
 	if err != nil {
 		return err
 	}
-	
+
 	log.Println("Deleted user", username)
 	return nil
 }
@@ -268,10 +253,10 @@ func deleteUser(username string) error {
 // make sure user is a clean string
 func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache this function
 	result := []*File{}
-	
+
 	var query string
 	var args []interface{}
-	
+
 	if user != "" {
 		// Get files for specific user
 		userObj, err := getUserByName(user)
@@ -285,7 +270,7 @@ func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache t
 		query = "SELECT f.name, f.updated, u.username FROM files f JOIN user u ON f.authorid = u.id WHERE u.active = true ORDER BY f.updated DESC"
 		args = []interface{}{}
 	}
-	
+
 	// Add hidden file filter if not admin
 	if !admin {
 		if user != "" {
@@ -294,23 +279,23 @@ func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache t
 			query = "SELECT f.name, f.updated, u.username FROM files f JOIN user u ON f.authorid = u.id WHERE u.active = true AND f.name NOT LIKE '" + HiddenFolder + "%' ORDER BY f.updated DESC"
 		}
 	}
-	
+
 	rows, err := DB.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	
+
 	for rows.Next() {
 		var fileName string
 		var updatedTime time.Time
 		var creator string
-		
+
 		err = rows.Scan(&fileName, &updatedTime, &creator)
 		if err != nil {
 			return nil, err
 		}
-		
+
 		file := File{
 			Creator:     creator,
 			Name:        fileName,
@@ -320,7 +305,7 @@ func getUpdatedFiles(admin bool, user string) ([]*File, error) { // TODO cache t
 		}
 		result = append(result, &file)
 	}
-	
+
 	// If getting files for all users, limit to one file per user
 	if user == "" {
 		newResult := []*File{}
@@ -347,12 +332,12 @@ func getMyFilesRecursive(p string, creator string) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
-	
+
 	files, err := getUserFiles(user.ID)
 	if err != nil {
 		return nil, err
 	}
-	
+
 	result := []File{}
 	for _, file := range files {
 		f := File{
@@ -369,12 +354,12 @@ func getMyFilesRecursive(p string, creator string) ([]File, error) {
 }
 
 func newFile(authorid int, name string, content []byte) error {
-	_, err := DB.Exec("insert into files(authorid,name,content) values (?,?,?)",authorid,name,content)
+	_, err := DB.Exec("insert into files(authorid,name,content) values (?,?,?)", authorid, name, content)
 	return err
 }
 
 func newFileWithTimestamps(authorid int, name string, content []byte, created, updated time.Time) error {
-	_, err := DB.Exec("insert into files(authorid,name,content,created,updated) values (?,?,?,?,?)",authorid,name,content,created,updated)
+	_, err := DB.Exec("insert into files(authorid,name,content,created,updated) values (?,?,?,?,?)", authorid, name, content, created, updated)
 	return err
 }
 
@@ -384,12 +369,12 @@ func updateFile(id int, name string, content []byte) error {
 }
 
 type FileDB struct {
-	ID int
+	ID       int
 	AuthorID int
-	Name string
-	Content []byte
-	Created time.Time
-	Updated time.Time
+	Name     string
+	Content  []byte
+	Created  time.Time
+	Updated  time.Time
 }
 
 func getFileByName(author, name string) (*FileDB, error) {
@@ -412,7 +397,7 @@ func getUserFiles(authorID int) ([]*FileDB, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	
+
 	var files []*FileDB
 	for rows.Next() {
 		var f FileDB
@@ -441,16 +426,16 @@ func getFilesInDirectory(authorName, dirPath string) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
-	
+
 	// Normalize directory path
 	dirPath = strings.Trim(dirPath, "/")
 	if dirPath != "" {
 		dirPath = dirPath + "/"
 	}
-	
+
 	var query string
 	var args []interface{}
-	
+
 	if dirPath == "" {
 		// Root directory - get files that don't contain "/"
 		query = "SELECT name, updated FROM files WHERE authorid = ? AND name NOT LIKE '%/%' ORDER BY name"
@@ -460,23 +445,23 @@ func getFilesInDirectory(authorName, dirPath string) ([]File, error) {
 		query = "SELECT name, updated FROM files WHERE authorid = ? AND name LIKE ? ORDER BY name"
 		args = []interface{}{user.ID, dirPath + "%"}
 	}
-	
+
 	rows, err := DB.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	
+
 	var files []File
 	for rows.Next() {
 		var fileName string
 		var updatedTime time.Time
-		
+
 		err = rows.Scan(&fileName, &updatedTime)
 		if err != nil {
 			return nil, err
 		}
-		
+
 		file := File{
 			Creator:     authorName,
 			Name:        fileName,
@@ -486,7 +471,7 @@ func getFilesInDirectory(authorName, dirPath string) ([]File, error) {
 		}
 		files = append(files, file)
 	}
-	
+
 	return files, nil
 }
 
@@ -499,12 +484,11 @@ func serveFileFromDB(authorName, fileName string) ([]byte, time.Time, error) {
 	return file.Content, file.Updated, nil
 }
 
-// Helper function to check if file exists in database  
+// Helper function to check if file exists in database
 func fileExistsInDB(authorName, fileName string) bool {
 	_, err := getFileByName(authorName, fileName)
 	return err == nil
 }
-
 
 // Check if content is text (similar to isTextFile but for database content)
 func isTextFileDB(fileName string, content []byte) bool {
@@ -512,14 +496,14 @@ func isTextFileDB(fileName string, content []byte) bool {
 	if strings.HasPrefix(mime.TypeByExtension(path.Ext(fileName)), "text") {
 		return true
 	}
-	
+
 	// Then check content
 	const max = 1024
 	checkBytes := content
 	if len(content) > max {
 		checkBytes = content[:max]
 	}
-	
+
 	for i, c := range string(checkBytes) {
 		if i+utf8.UTFMax > len(checkBytes) {
 			break

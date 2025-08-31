@@ -64,43 +64,43 @@ func generateFeedFromUser(user string) *Gemfeed {
 	baseUrl := url.URL{}
 	baseUrl.Host = user + "." + c.Host
 	baseUrl.Path = "/" + GemlogFolder
-	
+
 	feed := Gemfeed{
 		Title:   strings.Title(user) + "'s Gemlog",
 		Creator: user,
 		Url:     &baseUrl,
 	}
-	
+
 	// Get user from database
 	userObj, err := getUserByName(user)
 	if err != nil {
 		return nil
 	}
-	
+
 	// Get all files in gemlog directory from database
 	gemlogPrefix := GemlogFolder + "/"
-	rows, err := DB.Query("SELECT name, content, updated FROM files WHERE authorid = ? AND (name LIKE ? OR name = ?) ORDER BY name", 
+	rows, err := DB.Query("SELECT name, content, updated FROM files WHERE authorid = ? AND (name LIKE ? OR name = ?) ORDER BY name",
 		userObj.ID, gemlogPrefix+"%", GemlogFolder)
 	if err != nil {
 		return nil
 	}
 	defer rows.Close()
-	
+
 	for rows.Next() {
 		var fileName string
 		var content []byte
 		var updated time.Time
-		
+
 		err = rows.Scan(&fileName, &content, &updated)
 		if err != nil {
 			continue
 		}
-		
+
 		// Skip the gemlog folder itself
 		if fileName == GemlogFolder {
 			continue
 		}
-		
+
 		// Extract just the filename part
 		base := path.Base(fileName)
 		if len(base) >= 10 {
@@ -112,7 +112,7 @@ func generateFeedFromUser(user string) *Gemfeed {
 			entry.Date = date
 			entry.DateString = base[:10]
 			entry.Feed = &feed
-			
+
 			// Parse content for title
 			scanner := bufio.NewScanner(strings.NewReader(string(content)))
 			for scanner.Scan() {
@@ -134,7 +134,7 @@ func generateFeedFromUser(user string) *Gemfeed {
 				}
 				break
 			}
-			
+
 			entry.Content = string(content)
 			entry.File = fileName
 			u := urlFromFile(user, fileName)
@@ -142,7 +142,7 @@ func generateFeedFromUser(user string) *Gemfeed {
 			feed.Entries = append(feed.Entries, entry)
 		}
 	}
-	
+
 	// Reverse chronological sort
 	sort.Slice(feed.Entries, func(i, j int) bool {
 		return feed.Entries[i].Date.After(feed.Entries[j].Date)

@@ -21,6 +21,7 @@ import (
 
 	"git.sr.ht/~aw/gmi2html"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
+
 	// "github.com/alexwennerberg/rrdmetrics"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -141,7 +142,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 	} else {
 		username = cleanPath(r.URL.Path[len("/updates/"):])[1:]
 	}
-	
+
 	// Check if user exists
 	if username != "" {
 		_, err := getUserByName(username)
@@ -150,7 +151,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	
+
 	if strings.HasSuffix(r.URL.Path, "atom.xml") {
 		w.Header().Set("Content-Type", "application/atom+xml")
 		// build atom feed
@@ -181,7 +182,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 		io.Copy(w, strings.NewReader(res))
 		return
 	}
-	
+
 	files, err := getUpdatedFiles(admin, username)
 	if err != nil {
 		serverError(w, r, err)
@@ -200,7 +201,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 	alert := ""
 	var fileID int
 	var warnings []string
-	
+
 	if r.Method == "POST" {
 		// get post body
 		alert = "saved"
@@ -223,7 +224,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 				warnings = append(warnings, l)
 			}
 		}
-		
+
 		newName := strings.TrimPrefix(cleanPath(r.Form.Get("rename")), "/")
 		if newName == "" {
 			newName = fileName
@@ -233,7 +234,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 			errorPage(w, r, http.StatusBadRequest, err.Error())
 			return
 		}
-		
+
 		// Check if file exists, update or create accordingly
 		existingFile, err := getFileByName(user.Username, fileName)
 		if err != nil {
@@ -281,7 +282,7 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		fileBytes = existingFile.Content
 		isText = isTextFileDB(fileName, fileBytes)
 	}
-	
+
 	var tmpl = make(map[string]any)
 	tmpl["FileID"] = fileID
 	tmpl["FileName"] = strings.TrimPrefix(fileName, "/")
@@ -296,18 +297,18 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 
 func stripEXIF(data []byte, fileName string) ([]byte, error) {
 	ext := strings.ToLower(path.Ext(fileName))
-	
+
 	// Only process image files
 	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" {
 		return data, nil
 	}
-	
+
 	// Decode the image
 	img, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
 		return data, err // Return original data if can't decode
 	}
-	
+
 	// Re-encode the image without EXIF data
 	var buf bytes.Buffer
 	switch ext {
@@ -316,11 +317,11 @@ func stripEXIF(data []byte, fileName string) ([]byte, error) {
 	case ".png":
 		err = png.Encode(&buf, img)
 	}
-	
+
 	if err != nil {
 		return data, err // Return original data if can't encode
 	}
-	
+
 	return buf.Bytes(), nil
 }
 
@@ -337,13 +338,13 @@ func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 		fileName := strings.TrimPrefix(cleanPath(fileHeader.Filename), "/")
 		defer file.Close()
 		dest, _ := ioutil.ReadAll(file)
-		
+
 		// Strip EXIF data from images
 		dest, err = stripEXIF(dest, fileName)
 		if err != nil {
 			log.Printf("Warning: Failed to strip EXIF from %s: %v", fileName, err)
 		}
-		
+
 		err = checkIfValidFile(user.Username, fileName, dest)
 		if err != nil {
 			errorPage(w, r, http.StatusBadRequest, err.Error())
@@ -569,7 +570,7 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 	if hasTrailingSlash && p != "/" {
 		p = p + "/"
 	}
-	
+
 	// Handle special redirects
 	if strings.HasSuffix(p, "index.gmi") {
 		http.Redirect(w, r, path.Dir(p), http.StatusMovedPermanently)
@@ -580,7 +581,7 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 		forbiddenError(w, r)
 		return
 	}
-	
+
 	// Handle special gemlog atom feed
 	if r.URL.Path == "/gemlog/atom.xml" {
 		if !fileExistsInDB(userName, strings.TrimPrefix(p, "/")) {
@@ -594,15 +595,15 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 
 	var geminiContent string
 	var modTime time.Time
-	
+
 	// First try to get the requested file
 	fileName := strings.TrimPrefix(p, "/")
 	if fileName == "" {
 		fileName = "index.gmi"
 	}
-	
+
 	fileContent, fileModTime, err := serveFileFromDB(userName, fileName)
-	
+
 	// If file doesn't exist, try special cases
 	if err != nil {
 		// Try index.gmi for directory requests
@@ -615,7 +616,7 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 				indexFile = dirPath + "/index.gmi"
 			}
 			fileContent, fileModTime, err = serveFileFromDB(userName, indexFile)
-			
+
 			// If no index.gmi, generate directory listing
 			if err != nil {
 				geminiContent = generateDirectoryPage(userName, dirPath)
@@ -627,7 +628,7 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 				modTime = fileModTime
 			}
 		}
-		
+
 		// If still no file found, try special pages
 		if err != nil {
 			if p == "/gemlog" {
@@ -645,7 +646,7 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 	// Content negotiation
 	_, raw := r.URL.Query()["raw"]
 	acceptsGemini := strings.Contains(r.Header.Get("Accept"), "text/gemini")
-	
+
 	if !raw && !acceptsGemini && (isGemini(fileName) || geminiContent != "") {
 		var htmlDoc string
 		if geminiContent == "" {
@@ -900,7 +901,7 @@ func runHTTPServer() {
 	hr.Map("*", sub)
 	// err := rrd.Run()
 	// if err != nil {
-		// log.Fatal(err)
+	// log.Fatal(err)
 	// }
 	// TODO figure out why it doesnt interact with hostrouter
 	r.Mount("/", hr)

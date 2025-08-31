@@ -38,7 +38,7 @@ func runFingerServer() {
 				w.Write([]byte("This user has not set up their finger. Check them out on gemini or the web though on flounder.online.\n"))
 				return
 			}
-			
+
 			_, err = w.Write(file.Content)
 			if err != nil {
 				w.Write([]byte("Error\n"))

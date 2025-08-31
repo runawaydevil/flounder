@@ -34,7 +34,7 @@ func generateDirectoryPage(userName, dirPath string) string {
 		log.Printf("Error getting directory listing for %s/%s: %v", userName, dirPath, err)
 		return ""
 	}
-	
+
 	// Load templates properly
 	tmpl, err := template.New("folder.gmi").Funcs(
 		template.FuncMap{
@@ -46,14 +46,14 @@ func generateDirectoryPage(userName, dirPath string) string {
 		log.Printf("Error loading folder template: %v", err)
 		return ""
 	}
-	
+
 	var buff bytes.Buffer
 	data := struct {
 		Host   string
 		Folder string
 		Files  []File
 	}{c.Host, dirPath, files}
-	
+
 	err = tmpl.Execute(&buff, data)
 	if err != nil {
 		log.Printf("Error executing folder template: %v", err)
@@ -61,7 +61,6 @@ func generateDirectoryPage(userName, dirPath string) string {
 	}
 	return buff.String()
 }
-
 
 func gmiIndex(w gmi.ResponseWriter, r *gmi.Request) {
 	t, err := template.ParseFiles("templates/index.gmi")
@@ -102,7 +101,7 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 	} else {
 		userName = cleanPath(strings.Split(r.URL.Host, ".")[0])[1:] // clean probably unnecessary
 	}
-	// Preserve trailing slash for directory detection  
+	// Preserve trailing slash for directory detection
 	hasTrailingSlash := strings.HasSuffix(r.URL.Path, "/")
 	fileName := cleanPath(r.URL.Path)
 	if hasTrailingSlash && fileName != "/" {
@@ -122,7 +121,7 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 		} else {
 			indexFile = strings.TrimPrefix(fileName, "/") + "index.gmi"
 		}
-		
+
 		if fileExistsInDB(userName, indexFile) {
 			fileContent, _, err := serveFileFromDB(userName, indexFile)
 			if err == nil {
@@ -131,7 +130,7 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 				return
 			}
 		}
-		
+
 		// No index.gmi found, generate directory listing
 		dirPath := strings.TrimPrefix(strings.TrimSuffix(fileName, "/"), "/")
 		directoryContent := generateDirectoryPage(userName, dirPath)
@@ -141,7 +140,7 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 			return
 		}
 	}
-	
+
 	// Handle special cases
 	if fileName == "/gemlog" {
 		// Check if gemlog/index.gmi exists in database
@@ -178,7 +177,7 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 	w.Write(fileContent)
 }
 
-var certificates = certificate.Store{}
+var certificates = certificate.MemoryStore{}
 
 func runGeminiServer() {
 	log.Println("Starting gemini server")
@@ -188,8 +187,6 @@ func runGeminiServer() {
 	server.WriteTimeout = 2 * time.Minute
 
 	hostname := strings.SplitN(c.Host, ":", 2)[0]
-	// is this necc?
-	err = certificates.Load(c.GeminiCertStore)
 	if err != nil {
 		log.Fatal(err)
 	}

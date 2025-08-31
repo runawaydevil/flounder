@@ -33,7 +33,7 @@ func (con *Connection) Fileread(request *sftp.Request) (io.ReaderAt, error) {
 	if err != nil {
 		return nil, err
 	}
-	
+
 	// Return a bytes reader that implements ReaderAt
 	return &bytesReaderAt{data: file.Content}, nil
 }
@@ -45,7 +45,7 @@ func (conn *Connection) Filewrite(request *sftp.Request) (io.WriterAt, error) {
 	if err != nil {
 		return nil, err
 	}
-	
+
 	// Return a database writer that implements WriterAt and Closer
 	return &dbWriterAt{
 		username: conn.User,
@@ -62,14 +62,14 @@ func (conn *Connection) Filelist(request *sftp.Request) (sftp.ListerAt, error) {
 		if err != nil {
 			return nil, err
 		}
-		
+
 		var fileInfos []os.FileInfo
 		for _, file := range files {
 			fileInfos = append(fileInfos, &dbFileInfo{
-				name:    path.Base(file.Name),
-				size:    0, // Will be calculated if needed
-				modTime: file.UpdatedTime,
-				isDir:   false,
+				name:     path.Base(file.Name),
+				size:     0, // Will be calculated if needed
+				modTime:  file.UpdatedTime,
+				isDir:    false,
 				fileName: file.Name,
 				username: conn.User,
 			})
@@ -80,7 +80,7 @@ func (conn *Connection) Filelist(request *sftp.Request) (sftp.ListerAt, error) {
 		if err != nil {
 			return nil, err
 		}
-		
+
 		fileInfo := &dbFileInfo{
 			name:     path.Base(file.Name),
 			size:     int64(len(file.Content)),
@@ -98,7 +98,7 @@ func (conn *Connection) Filecmd(request *sftp.Request) error {
 	// remove, rename operations on database
 	filePath := cleanPath(request.Filepath)
 	targetPath := cleanPath(request.Target)
-	
+
 	switch request.Method {
 	case "Remove":
 		file, err := getFileByName(conn.User, filePath)
@@ -114,12 +114,12 @@ func (conn *Connection) Filecmd(request *sftp.Request) error {
 		if err != nil {
 			return err
 		}
-		
+
 		file, err := getFileByName(conn.User, filePath)
 		if err != nil {
 			return err
 		}
-		
+
 		return updateFile(file.ID, targetPath, file.Content)
 	}
 	return fmt.Errorf("Unsupported operation: %s", request.Method)
@@ -352,7 +352,7 @@ func (w *dbWriterAt) WriteAt(p []byte, off int64) (n int, err error) {
 	if off < 0 {
 		return 0, fmt.Errorf("negative offset")
 	}
-	
+
 	// Expand data slice if necessary
 	end := off + int64(len(p))
 	if end > int64(len(w.data)) {
@@ -360,7 +360,7 @@ func (w *dbWriterAt) WriteAt(p []byte, off int64) (n int, err error) {
 		copy(newData, w.data)
 		w.data = newData
 	}
-	
+
 	n = copy(w.data[off:], p)
 	w.written = true
 	return n, nil
@@ -370,12 +370,12 @@ func (w *dbWriterAt) Close() error {
 	if !w.written {
 		return nil
 	}
-	
+
 	user, err := getUserByName(w.username)
 	if err != nil {
 		return err
 	}
-	
+
 	// Check if file exists, update or create
 	existingFile, err := getFileByName(w.username, w.fileName)
 	if err == nil {
@@ -397,8 +397,8 @@ type dbFileInfo struct {
 	username string
 }
 
-func (f *dbFileInfo) Name() string       { return f.name }
-func (f *dbFileInfo) Size() int64        { 
+func (f *dbFileInfo) Name() string { return f.name }
+func (f *dbFileInfo) Size() int64 {
 	if f.size == 0 && !f.isDir {
 		// Lazy load size from database
 		file, err := getFileByName(f.username, f.fileName)
@@ -406,9 +406,9 @@ func (f *dbFileInfo) Size() int64        {
 			f.size = int64(len(file.Content))
 		}
 	}
-	return f.size 
+	return f.size
 }
-func (f *dbFileInfo) Mode() os.FileMode  { 
+func (f *dbFileInfo) Mode() os.FileMode {
 	if f.isDir {
 		return os.ModeDir | 0755
 	}

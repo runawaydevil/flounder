@@ -1,25 +1,15 @@
 package main
 
-import (
-	"path/filepath"
-
-	"github.com/BurntSushi/toml"
-)
-
 const HiddenFolder = ".hidden"
 const GemlogFolder = "gemlog"
 
+// TODO make global
 type Config struct {
-	FilesDirectory  string
 	BuildCommit string
-	Host            string
-	SecretKey       string
 	DBFile          string
-	AnalyticsDBFile string
-	GeminiCertStore string
-	HostKeyPath     string
 
 	// Not From TOML
+	Host            string
 	OkExtensions    []string
 	MaxFileBytes    int
 	MaxFilesPerUser int
@@ -27,26 +17,20 @@ type Config struct {
 	CookieStoreKey  string
 	EnableSFTP      bool
 	HttpPort        int
+
+
+	// TODO remove
+	HostKeyPath     string
 }
 
-// TODO WIP getting away from TOML
-
-func getConfig(filename string) (Config, error) {
+func getConfig() (Config, error) {
 	var config Config
-	// Attempt to overwrite defaults from file
-	_, err := toml.DecodeFile(filename, &config)
-	if err != nil {
-		return config, err
-	}
-	// Workaround for how some of my path fns are written
-	config.FilesDirectory, _ = filepath.Abs(config.FilesDirectory)
-
+	config.Host = "flounder.online"
 	config.HttpPort = 8165
 	config.EnableSFTP = true
 	config.MaxFileBytes = 1000000  // 1MB
 	config.MaxUserBytes = 10000000 // 10 MB
 	config.MaxFilesPerUser = 1024
 	config.OkExtensions = []string{".gmi", ".txt", ".jpg", ".gif", ".png", ".json", ".gemini", ""}
-
 	return config, nil
 }

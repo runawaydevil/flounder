@@ -43,11 +43,6 @@ func isOkUsername(s string) error {
 	return nil
 }
 
-
-
-
-
-
 func isGemini(filename string) bool {
 	extension := path.Ext(filename)
 	return extension == ".gmi" || extension == ".gemini"
@@ -82,7 +77,6 @@ func timeago(t time.Time) string {
 	}
 }
 
-
 // Safe
 func cleanPath(thepath string) string {
 	res := filepath.FromSlash(path.Clean("/" + strings.Trim(thepath, "/")))
@@ -91,7 +85,6 @@ func cleanPath(thepath string) string {
 	}
 	return res
 }
-
 
 // / Perform some checks to make sure the file is OK to upload
 func checkIfValidFile(username string, filename string, fileBytes []byte) error {
@@ -124,20 +117,20 @@ func checkIfValidFile(username string, filename string, fileBytes []byte) error 
 	if len(myFiles) >= c.MaxFilesPerUser {
 		return fmt.Errorf("You have reached the max number of files. Delete some before uploading")
 	}
-	
+
 	// Calculate current user storage from database
 	user, err := getUserByName(username)
 	if err != nil {
 		return err
 	}
-	
+
 	var currentSize int64
 	rows, err := DB.Query("SELECT LENGTH(content) FROM files WHERE authorid = ?", user.ID)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-	
+
 	for rows.Next() {
 		var fileSize int64
 		err = rows.Scan(&fileSize)
@@ -146,11 +139,9 @@ func checkIfValidFile(username string, filename string, fileBytes []byte) error 
 		}
 		currentSize += fileSize
 	}
-	
+
 	if currentSize+int64(len(fileBytes)) > c.MaxUserBytes {
 		return fmt.Errorf("You are out of storage space. Delete some files before continuing.")
 	}
 	return nil
 }
-
-
