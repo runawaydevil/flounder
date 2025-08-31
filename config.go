@@ -18,6 +18,7 @@ type Config struct {
 	EnableSFTP      bool
 	HttpPort        int
 
+	GeminiCertStore string
 
 	// TODO remove
 	HostKeyPath     string
@@ -26,6 +27,8 @@ type Config struct {
 func getConfig() (Config, error) {
 	var config Config
 	config.Host = "flounder.online"
+	// TODO
+	config.GeminiCertStore = "/home/flounder/go-flounder/certs"
 	config.HttpPort = 8165
 	config.EnableSFTP = true
 	config.MaxFileBytes = 1000000  // 1MB
