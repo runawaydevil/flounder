@@ -197,10 +197,12 @@ func runGeminiServer() {
 	server.ReadTimeout = 1 * time.Minute
 	server.WriteTimeout = 2 * time.Minute
 
-	hostname := strings.SplitN(c.Host, ":", 2)[0]
+	err = certificates.Load(c.GeminiCertStore)
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	hostname := strings.SplitN(c.Host, ":", 2)[0]
 	certificates.Register("*." + hostname)
 	certificates.Register(hostname)
 	for k, _ := range domains {
