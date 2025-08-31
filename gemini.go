@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"embed"
 	"io"
 	"log"
 	"strings"
@@ -13,18 +14,28 @@ import (
 	"git.sr.ht/~adnano/go-gemini/certificate"
 )
 
+//go:embed templates/*.gmi
+var geminiTemplates embed.FS
+
 func generateGemfeedPage(user string) string {
 	feed := generateFeedFromUser(user)
 	if feed == nil {
 		return ""
 	}
+	
+	tmpl, err := template.ParseFS(geminiTemplates, "templates/gemfeed.gmi")
+	if err != nil {
+		log.Printf("Error loading gemfeed template: %v", err)
+		return ""
+	}
+	
 	data := struct {
 		Host        string
 		Title       string
 		FeedEntries []FeedEntry
 	}{c.Host, feed.Title, feed.Entries}
 	var buff bytes.Buffer
-	t.ExecuteTemplate(&buff, "gemfeed.gmi", data)
+	tmpl.Execute(&buff, data)
 	return buff.String()
 }
 
@@ -41,7 +52,7 @@ func generateDirectoryPage(userName, dirPath string) string {
 			"urlencode": func(s string) string {
 				return strings.Replace(s, " ", "%20", -1)
 			},
-		}).ParseFS(viewBundle, "templates/folder.gmi")
+		}).ParseFS(geminiTemplates, "templates/folder.gmi")
 	if err != nil {
 		log.Printf("Error loading folder template: %v", err)
 		return ""
@@ -63,7 +74,7 @@ func generateDirectoryPage(userName, dirPath string) string {
 }
 
 func gmiIndex(w gmi.ResponseWriter, r *gmi.Request) {
-	t, err := template.ParseFiles("templates/index.gmi")
+	t, err := template.ParseFS(geminiTemplates, "templates/index.gmi")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -177,7 +188,7 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 	w.Write(fileContent)
 }
 
-var certificates = certificate.MemoryStore{}
+var certificates = certificate.Store{}
 
 func runGeminiServer() {
 	log.Println("Starting gemini server")
