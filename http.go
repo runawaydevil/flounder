@@ -760,6 +760,26 @@ func resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func searchHandler(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query().Get("q")
+	if query == "" {
+		errorPage(w, r, http.StatusBadRequest, "Search query cannot be empty")
+		return
+	}
+
+	// Search for files containing the query text
+	searchResults, err := searchFiles(query)
+	if err != nil {
+		serverError(w, r, err)
+		return
+	}
+
+	tmpl := make(map[string]any)
+	tmpl["Query"] = query
+	tmpl["Results"] = searchResults
+	serveHTML(w, r, "search", tmpl)
+}
+
 func aboutHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl := make(map[string]any)
 	tmpl["StartTime"] = StartTime
@@ -896,6 +916,7 @@ func runHTTPServer() {
 	})
 
 	base.HandleFunc("/logout", logoutHandler)
+	base.HandleFunc("/search", searchHandler)
 	base.HandleFunc("/allusers", allUsersHandler)
 	base.HandleFunc("/updates/{username}", updatesHandler)
 	base.HandleFunc("/updates/{username}/*", updatesHandler)

@@ -222,3 +222,18 @@ hr.thin {
   border-top: 1px solid rgba(0, 0, 0, 0.1);
   border-bottom: 1px solid rgba(255, 255, 255, 0.3);
 }
+
+.search-result {
+  border: 1px solid var(--border);
+  margin: 10px 0;
+  padding: 10px;
+  background-color: var(--bg);
+}
+
+.search-context {
+  background-color: var(--bg-alt);
+  padding: 5px;
+  font-size: 0.9em;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+}

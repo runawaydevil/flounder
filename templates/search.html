@@ -1,0 +1,28 @@
+{{template "header" .}}
+<h1>Search Results</h1>
+{{template "nav.html" .}}
+<br>
+
+<form action="/search" method="get" style="margin-bottom: 20px;">
+  <input type="text" name="q" value="{{.Query}}" placeholder="Search files..." required>
+  <input type="submit" value="Search">
+</form>
+
+{{ if .Results }}
+<p>Found {{ len .Results }} result(s) for "{{ .Query }}"</p>
+
+{{ range .Results }}
+<div class="search-result">
+  <h3><a href="//{{ .Creator }}.{{ .Host }}/{{ .Name }}">{{ .Name }}</a></h3>
+  <p><strong>Author:</strong> <a href="//{{ .Creator }}.{{ .Host }}" class="person-link">{{ .Creator }}</a></p>
+  <p><strong>Last updated:</strong> {{ .TimeAgo }}</p>
+  <p><strong>Context:</strong></p>
+  <pre class="search-context">{{ .Context }}</pre>
+</div>
+{{ end }}
+
+{{ else }}
+<p>No results found for "{{ .Query }}"</p>
+{{ end }}
+
+{{template "footer" .}}

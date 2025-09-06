@@ -563,6 +563,105 @@ pragma temp_store = memory;
 }
 
 // Generate a cryptographically secure key for the cookie store
+type SearchResult struct {
+	Creator     string
+	Name        string
+	UpdatedTime time.Time
+	TimeAgo     string
+	Context     string
+	Host        string
+}
+
+func searchFiles(query string) ([]SearchResult, error) {
+	// Use LIKE query to search file content
+	searchPattern := "%" + query + "%"
+	
+	sqlQuery := `
+		SELECT f.name, f.content, f.updated, u.username 
+		FROM files f 
+		JOIN user u ON f.authorid = u.id 
+		WHERE u.active = true 
+		AND CAST(f.content AS TEXT) LIKE ? 
+		AND f.name NOT LIKE '` + HiddenFolder + `%'
+		ORDER BY f.updated DESC
+		LIMIT 50
+	`
+	
+	rows, err := DB.Query(sqlQuery, searchPattern)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	
+	var results []SearchResult
+	for rows.Next() {
+		var fileName string
+		var content []byte
+		var updatedTime time.Time
+		var creator string
+		
+		err = rows.Scan(&fileName, &content, &updatedTime, &creator)
+		if err != nil {
+			return nil, err
+		}
+		
+		// Extract context around the search term (about 100 characters)
+		contentStr := string(content)
+		context := extractContext(contentStr, query, 100)
+		
+		result := SearchResult{
+			Creator:     creator,
+			Name:        fileName,
+			UpdatedTime: updatedTime,
+			TimeAgo:     timeago(updatedTime),
+			Context:     context,
+			Host:        c.Host,
+		}
+		results = append(results, result)
+	}
+	
+	return results, nil
+}
+
+func extractContext(content, query string, contextLength int) string {
+	// Convert to lowercase for case-insensitive search
+	lowerContent := strings.ToLower(content)
+	lowerQuery := strings.ToLower(query)
+	
+	// Find the first occurrence of the query
+	pos := strings.Index(lowerContent, lowerQuery)
+	if pos == -1 {
+		// If not found (shouldn't happen), return beginning of content
+		if len(content) > contextLength {
+			return content[:contextLength] + "..."
+		}
+		return content
+	}
+	
+	// Calculate start and end positions for context
+	start := pos - contextLength/2
+	if start < 0 {
+		start = 0
+	}
+	
+	end := pos + len(query) + contextLength/2
+	if end > len(content) {
+		end = len(content)
+	}
+	
+	context := content[start:end]
+	
+	// Add ellipsis if we truncated
+	if start > 0 {
+		context = "..." + context
+	}
+	if end < len(content) {
+		context = context + "..."
+	}
+	
+	return context
+}
+
 func generateCookieKeyIfDNE() []byte {
 	rows, err := DB.Query("SELECT value FROM cookie_key LIMIT 1")
 	defer rows.Close()

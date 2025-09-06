@@ -16,6 +16,11 @@ Welcome to flounder, a <a href="/register">free</a> web interface for <a href="h
 </div>
 {{end}}
 <br>
+<form action="/search" method="get" style="margin-bottom: 20px;">
+  <input type="text" name="q" placeholder="Search files..." required>
+  <input type="submit" value="Search">
+</form>
+
 <h2>Some users:</h2>
 {{ range .Users}}
 <a href="//{{$.Config.Host}}/updates/{{.}}" class='person-link'>{{.}}</a>
