@@ -908,6 +908,11 @@ func runHTTPServer() {
 	// admin commands
 	base.HandleFunc("/admin/user/*", adminUserHandler)
 
+	// 404 fallback for unmatched routes
+	base.NotFound(func(w http.ResponseWriter, r *http.Request) {
+		errorPage(w, r, http.StatusNotFound, "")
+	})
+
 	sub := chi.NewRouter()
 	sub.HandleFunc("/*", userFile)
 
