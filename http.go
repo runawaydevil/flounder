@@ -618,11 +618,11 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 
 	fileContent, fileModTime, err := serveFileFromDB(userName, fileName)
 
+	var indexFile string
 	// If file doesn't exist, try special cases
 	if err != nil {
 		// Try index.gmi for directory requests
 		if p == "/" || strings.HasSuffix(p, "/") {
-			var indexFile string
 			dirPath := strings.TrimPrefix(strings.TrimSuffix(p, "/"), "/")
 			if dirPath == "" {
 				indexFile = "index.gmi"
@@ -661,7 +661,7 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 	_, raw := r.URL.Query()["raw"]
 	acceptsGemini := strings.Contains(r.Header.Get("Accept"), "text/gemini")
 
-	if !raw && !acceptsGemini && (isGemini(fileName) || geminiContent != "") {
+	if !raw && !acceptsGemini && (isGemini(fileName) || geminiContent != "" || indexFile != "") {
 		var htmlDoc string
 		if geminiContent == "" {
 			reader := gmi2html.NewReader(strings.NewReader(string(fileContent)))
