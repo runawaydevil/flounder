@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"bufio"
 	"fmt"
 	"io"
@@ -143,5 +144,36 @@ func checkIfValidFile(username string, filename string, fileBytes []byte) error 
 	if currentSize+int64(len(fileBytes)) > c.MaxUserBytes {
 		return fmt.Errorf("You are out of storage space. Delete some files before continuing.")
 	}
+	return nil
+}
+
+func createDatabaseZip(authorID int, target io.Writer) error {
+	archive := zip.NewWriter(target)
+	defer archive.Close()
+
+	// Get all files for the user from database
+	files, err := getUserFiles(authorID)
+	if err != nil {
+		return err
+	}
+
+	for _, file := range files {
+		header := &zip.FileHeader{
+			Name:     file.Name,
+			Modified: file.Updated,
+			Method:   zip.Deflate,
+		}
+
+		writer, err := archive.CreateHeader(header)
+		if err != nil {
+			return err
+		}
+
+		_, err = writer.Write(file.Content)
+		if err != nil {
+			return err
+		}
+	}
+
 	return nil
 }

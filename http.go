@@ -433,6 +433,20 @@ func myAccountHandler(w http.ResponseWriter, r *http.Request) {
 		_ = t.ExecuteTemplate(w, "me.html", data)
 	}
 }
+
+func archiveHandler(w http.ResponseWriter, r *http.Request) {
+	authUser := getAuthUser(r)
+	if r.Method == "GET" {
+		w.Header().Set("Content-Type", "application/zip")
+		w.Header().Set("Content-Disposition", "attachment; filename=\"flounder-archive.zip\"")
+		err := createDatabaseZip(authUser.ID, w)
+		if err != nil {
+			serverError(w, r, err)
+			return
+		}
+	}
+}
+
 func loginHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl := map[string]any{}
 	if r.Method == "GET" {
@@ -870,6 +884,7 @@ func runHTTPServer() {
 		r.Use(LoginRequired)
 		r.HandleFunc("/my_site", mySiteHandler)
 		r.HandleFunc("/me", myAccountHandler)
+		r.HandleFunc("/my_site/flounder-archive.zip", archiveHandler)
 		r.HandleFunc("/admin", adminHandler)
 		r.HandleFunc("/edit/*", editFileHandler)
 		// TODO split out -- requires flash
