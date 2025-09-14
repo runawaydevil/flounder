@@ -126,7 +126,7 @@ func checkIfValidFile(username string, filename string, fileBytes []byte) error 
 	}
 
 	var currentSize int64
-	rows, err := DB.Query("SELECT LENGTH(content) FROM files WHERE authorid = ?", user.ID)
+	rows, err := DB.Query("SELECT COALESCE(LENGTH(content), 0) FROM files WHERE authorid = ?", user.ID)
 	if err != nil {
 		return err
 	}
