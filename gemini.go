@@ -6,6 +6,8 @@ import (
 	"embed"
 	"io"
 	"log"
+	"mime"
+	"path"
 	"strings"
 	"text/template"
 	"time"
@@ -16,6 +18,17 @@ import (
 
 //go:embed templates/*.gmi
 var geminiTemplates embed.FS
+
+func getContentType(fileName string) string {
+	if isGemini(fileName) {
+		return "text/gemini"
+	}
+	contentType := mime.TypeByExtension(path.Ext(fileName))
+	if contentType == "" {
+		return "application/octet-stream"
+	}
+	return contentType
+}
 
 func generateGemfeedPage(user string) string {
 	feed := generateFeedFromUser(user)
@@ -184,7 +197,7 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 		return
 	}
 
-	w.WriteHeader(gmi.StatusSuccess, "text/gemini")
+	w.WriteHeader(gmi.StatusSuccess, getContentType(dbFileName))
 	w.Write(fileContent)
 }
 
