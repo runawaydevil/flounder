@@ -7,6 +7,7 @@ import (
 	"io"
 	"path"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 )
@@ -176,4 +177,98 @@ func createDatabaseZip(authorID int, target io.Writer) error {
 	}
 
 	return nil
+}
+
+func buildFileTree(files []File) []File {
+	// Create a map to track directory nodes
+	dirMap := make(map[string]*File)
+	var result []File
+	
+	// First pass: create all directories
+	for _, file := range files {
+		pathParts := strings.Split(file.Name, "/")
+		if len(pathParts) > 1 {
+			// This file is in a subdirectory
+			for i := 1; i <= len(pathParts)-1; i++ {
+				dirPath := strings.Join(pathParts[:i], "/")
+				if _, exists := dirMap[dirPath]; !exists {
+					dirFile := File{
+						Creator:     file.Creator,
+						Name:        dirPath,
+						UpdatedTime: file.UpdatedTime,
+						TimeAgo:     file.TimeAgo,
+						IsText:      false,
+						Children:    []File{},
+						Host:        file.Host,
+					}
+					dirMap[dirPath] = &dirFile
+				}
+			}
+		}
+	}
+	
+	// Second pass: place files in their correct directories
+	for _, file := range files {
+		pathParts := strings.Split(file.Name, "/")
+		if len(pathParts) == 1 {
+			// Root level file
+			result = append(result, file)
+		} else {
+			// File in subdirectory
+			parentPath := strings.Join(pathParts[:len(pathParts)-1], "/")
+			if parentDir, exists := dirMap[parentPath]; exists {
+				parentDir.Children = append(parentDir.Children, file)
+			}
+		}
+	}
+	
+	// Third pass: add directories to their parent directories or root
+	for _, dir := range dirMap {
+		pathParts := strings.Split(dir.Name, "/")
+		if len(pathParts) == 1 {
+			// Root level directory
+			result = append(result, *dir)
+		} else {
+			// Subdirectory
+			parentPath := strings.Join(pathParts[:len(pathParts)-1], "/")
+			if parentDir, exists := dirMap[parentPath]; exists {
+				parentDir.Children = append(parentDir.Children, *dir)
+			}
+		}
+	}
+	
+	// Fourth pass: sort all children recursively
+	sortFiles(&result)
+	for _, dir := range dirMap {
+		sortFiles(&dir.Children)
+	}
+	
+	return result
+}
+
+func sortFiles(files *[]File) {
+	sort.Slice(*files, func(i, j int) bool {
+		// Folders come before files
+		iIsFolder := len((*files)[i].Children) > 0
+		jIsFolder := len((*files)[j].Children) > 0
+		
+		if iIsFolder && !jIsFolder {
+			return true // i is folder, j is file -> i comes first
+		}
+		if !iIsFolder && jIsFolder {
+			return false // i is file, j is folder -> j comes first
+		}
+		
+		// Both are folders or both are files, sort alphabetically by name
+		iName := (*files)[i].Name
+		jName := (*files)[j].Name
+		
+		// Extract just the last part of the path for comparison
+		iParts := strings.Split(iName, "/")
+		jParts := strings.Split(jName, "/")
+		iBaseName := iParts[len(iParts)-1]
+		jBaseName := jParts[len(jParts)-1]
+		
+		return strings.ToLower(iBaseName) < strings.ToLower(jBaseName)
+	})
 }

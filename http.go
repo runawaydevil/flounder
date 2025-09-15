@@ -68,7 +68,7 @@ func serveHTML(w http.ResponseWriter, r *http.Request, name string, info map[str
 	info["AuthUser"] = user
 	err := t.ExecuteTemplate(w, name+".html", info)
 	if err != nil {
-		slog.Error("server error", err)
+		slog.Error("server error", "error", err)
 		w.Write([]byte("<h1>TEMPLATE ERROR</h1>"))
 	}
 }
@@ -365,8 +365,9 @@ func mySiteHandler(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	// check auth
 	files, _ := getMyFilesRecursive("", user.Username)
+	treeFiles := buildFileTree(files)
 	tmpl := map[string]any{}
-	tmpl["Files"] = files
+	tmpl["Files"] = treeFiles
 	tmpl["CurrentDate"] = time.Now().Format("2006-01-02")
 	serveHTML(w, r, "my_site", tmpl)
 }
