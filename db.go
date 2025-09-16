@@ -83,7 +83,7 @@ func getActiveUserNames(all bool) ([]string, error) {
 	var rows *sql.Rows
 	var err error
 	if all {
-		rows, err = DB.Query(`SELECT username from user WHERE active is true`)
+		rows, err = DB.Query(`SELECT username from user WHERE active is true ORDER BY username`)
 	} else {
 		rows, err = DB.Query(`SELECT username from user WHERE active is true order by random() limit 10`)
 	}

@@ -8,8 +8,7 @@
 <div class="indent-wrap">
   <em>{{.TimeAgo}}</em>
   <a href="//{{.Creator}}.{{$.Config.Host}}/{{.Name}}">
-   {{ .Name}}
-  </a> {{ if and $.AuthUser (eq .Creator $.AuthUser.Username) }} (<a href="//{{$.Config.Host}}/edit/{{.Name}}">edit</a>){{ end}}
+   {{ .Name}}</a> {{ if and $.AuthUser (eq .Creator $.AuthUser.Username) }} (<a href="//{{$.Config.Host}}/edit/{{.Name}}">edit</a>){{ end}}
 </div>
 {{end}}
 <br>

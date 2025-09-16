@@ -96,9 +96,10 @@ func allUsersHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		serverError(w, r, err)
 		return
-	} else {
-		w.Write([]byte(strings.Join(allUsers, "\n")))
 	}
+	tmpl := make(map[string]any)
+	tmpl["Users"] = allUsers
+	serveHTML(w, r, "allusers", tmpl)
 }
 
 func staticHandler(w http.ResponseWriter, r *http.Request) {
