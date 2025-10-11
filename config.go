@@ -8,7 +8,6 @@ type Config struct {
 	BuildCommit string
 	DBFile          string
 
-	// Not From TOML
 	Host            string
 	OkExtensions    []string
 	MaxFileBytes    int

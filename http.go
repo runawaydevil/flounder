@@ -213,6 +213,20 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		fileText = strings.ReplaceAll(fileText, "\r\n", "\n")
 		fileBytes := []byte(fileText)
 		fileBytes = bytes.Trim(fileBytes, "\xef\xbb\xbf") // Remove BOM
+		
+		// For binary files (like images), preserve original content when renaming
+		newName := strings.TrimPrefix(cleanPath(r.Form.Get("rename")), "/")
+		if newName == "" {
+			newName = fileName
+		}
+		
+		// If this is a rename operation on a binary file, use original content
+		if newName != fileName {
+			existingFile, err := getFileByName(user.Username, fileName)
+			if err == nil && !isTextFileDB(fileName, existingFile.Content) {
+				fileBytes = existingFile.Content
+			}
+		}
 		err := checkIfValidFile(user.Username, fileName, fileBytes)
 		if err != nil {
 			errorPage(w, r, http.StatusBadRequest, err.Error())
@@ -224,11 +238,6 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 			for _, l := range sfl {
 				warnings = append(warnings, l)
 			}
-		}
-
-		newName := strings.TrimPrefix(cleanPath(r.Form.Get("rename")), "/")
-		if newName == "" {
-			newName = fileName
 		}
 		err = checkIfValidFile(user.Username, newName, fileBytes)
 		if err != nil {
