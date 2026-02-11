@@ -19,10 +19,6 @@ require (
 	golang.org/x/time v0.12.0
 )
 
-replace git.sr.ht/~aw/gmi2html => ../gmi2html
-
-replace git.sr.ht/~adnano/go-gemini v0.2.6 => ../go-gemini
-
 require (
 	github.com/gorilla/securecookie v1.1.2 // indirect
 	github.com/kr/fs v0.1.0 // indirect
