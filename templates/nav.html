@@ -8,7 +8,7 @@
   <a href="/admin">admin</a>
   {{ end }}
  {{end }}
-  <a href="/logout">logout</a>
+  <form action="/logout" method="POST" class="inline"><input class="button-link" type="submit" value="logout" /></form>
 {{ else }}
   <a href="/login">login</a>
   <b><a href="/register">register</a></b>

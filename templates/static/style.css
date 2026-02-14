@@ -230,6 +230,26 @@ hr.thin {
   background-color: var(--bg);
 }
 
+.button-link {
+  background: none;
+  border: none;
+  color: var(--link);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: none;
+}
+
+.button-link:hover {
+  text-decoration: underline;
+}
+
+@media (prefers-color-scheme: dark) {
+  .button-link {
+    color: #21e6c1;
+  }
+}
+
 .search-context {
   background-color: var(--bg-alt);
   padding: 5px;

@@ -459,6 +459,10 @@ func archiveHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func loginHandler(w http.ResponseWriter, r *http.Request) {
+	if user := getAuthUser(r); user != nil {
+		http.Redirect(w, r, "/my_site", http.StatusSeeOther)
+		return
+	}
 	tmpl := map[string]any{}
 	if r.Method == "GET" {
 		serveHTML(w, r, "login", tmpl)
@@ -481,6 +485,10 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
 	session, _ := SessionStore.Get(r, "cookie-session")
 	session.Options.MaxAge = -1
 	session.Save(r, w)
@@ -493,6 +501,10 @@ const ok = "-0123456789abcdefghijklmnopqrstuvwxyz"
 var bannedUsernames = []string{"www", "lists", "metrics"}
 
 func registerHandler(w http.ResponseWriter, r *http.Request) {
+	if user := getAuthUser(r); user != nil {
+		http.Redirect(w, r, "/my_site", http.StatusSeeOther)
+		return
+	}
 	tmpl := map[string]any{}
 	if r.Method == "GET" {
 		serveHTML(w, r, "register", tmpl)
@@ -571,6 +583,11 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	tmpl := map[string]any{}
 	tmpl["Users"] = allUsers
+	session, _ := SessionStore.Get(r, "cookie-session")
+	if flashes := session.Flashes(); len(flashes) > 0 {
+		session.Save(r, w)
+		tmpl["Flash"] = flashes[0]
+	}
 	serveHTML(w, r, "admin", tmpl)
 }
 
@@ -832,7 +849,15 @@ func adminUserHandler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			_, err = DB.Exec("update user set password_hash = ? where username = ?", hashedPassword, userName)
-			http.Redirect(w, r, "/admin?pw="+newpass, http.StatusSeeOther)
+			if err != nil {
+				serverError(w, r, err)
+				return
+			}
+			session, _ := SessionStore.Get(r, "cookie-session")
+			session.AddFlash("New password for " + userName + ": " + newpass)
+			session.Save(r, w)
+			http.Redirect(w, r, "/admin", http.StatusSeeOther)
+			return
 		}
 		if err != nil {
 			serverError(w, r, err)
@@ -900,6 +925,14 @@ func runHTTPServer() {
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.RequestID)
 	r.Use(httplog.RequestLogger(logger))
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			w.Header().Set("X-Frame-Options", "DENY")
+			w.Header().Set("Content-Security-Policy", "default-src 'self' *."+c.Host+"; img-src *; style-src 'self' *."+c.Host)
+			next.ServeHTTP(w, r)
+		})
+	})
 
 	base := chi.NewRouter()
 	// rrd := _rrd.NewChiCollector(base)

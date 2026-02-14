@@ -53,9 +53,12 @@ func main() {
 
 	cookie := generateCookieKeyIfDNE()
 	SessionStore = sessions.NewCookieStore(cookie)
+	SessionStore.Options.HttpOnly = true
+	SessionStore.Options.SameSite = http.SameSiteLaxMode
 	if Debug == "debug" {
 		SessionStore.Options.Secure = false
-		SessionStore.Options.SameSite = http.SameSiteLaxMode
+	} else {
+		SessionStore.Options.Secure = true
 	}
 	// load domains in memory
 	refreshDomainMap()

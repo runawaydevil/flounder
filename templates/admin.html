@@ -2,6 +2,7 @@
 <h1>Admin</h1>
 {{template "nav.html" .}}
 <br>
+{{ if .Flash }}<div class="alert">{{ .Flash }}</div><br>{{ end }}
 {{ range .Users }}
 <details>
   <summary><b>{{.Username}}</b> {{if not .Active}}<em>(inactive)</em>{{end}}</summary>
