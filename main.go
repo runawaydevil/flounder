@@ -67,7 +67,7 @@ func main() {
 	startBackupJob()
 
 	wg := new(sync.WaitGroup)
-	wg.Add(2)
+	wg.Add(3)
 	go func() {
 		runHTTPServer()
 		wg.Done()

@@ -36,7 +36,12 @@ func generateGemfeedPage(user string) string {
 		return ""
 	}
 	
-	tmpl, err := template.ParseFS(geminiTemplates, "templates/gemfeed.gmi")
+	tmpl, err := template.New("gemfeed.gmi").Funcs(
+		template.FuncMap{
+			"urlencode": func(s string) string {
+				return strings.Replace(s, " ", "%20", -1)
+			},
+		}).ParseFS(geminiTemplates, "templates/gemfeed.gmi")
 	if err != nil {
 		log.Printf("Error loading gemfeed template: %v", err)
 		return ""
@@ -56,6 +61,9 @@ func generateDirectoryPage(userName, dirPath string) string {
 	files, err := getFilesInDirectory(userName, dirPath)
 	if err != nil {
 		log.Printf("Error getting directory listing for %s/%s: %v", userName, dirPath, err)
+		return ""
+	}
+	if len(files) == 0 {
 		return ""
 	}
 
@@ -92,10 +100,16 @@ func gmiIndex(w gmi.ResponseWriter, r *gmi.Request) {
 		log.Fatal(err)
 	}
 	files, err := getUpdatedFiles(false, "")
+	if err != nil {
+		log.Println(err)
+		w.WriteHeader(gmi.StatusTemporaryFailure, "Server Error")
+		return
+	}
 	users, err := getActiveUserNames(false)
 	if err != nil {
 		log.Println(err)
 		w.WriteHeader(gmi.StatusTemporaryFailure, "Server Error")
+		return
 	}
 	data := struct {
 		Host      string

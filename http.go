@@ -675,6 +675,10 @@ func userFile(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			if p == "/gemlog" {
 				geminiContent = generateGemfeedPage(userName)
+				if geminiContent == "" {
+					errorPage(w, r, http.StatusNotFound, "")
+					return
+				}
 				modTime = time.Now()
 			} else {
 				errorPage(w, r, http.StatusNotFound, "")
@@ -957,6 +961,8 @@ func runHTTPServer() {
 		r.HandleFunc("/delete/*", deleteFileHandler)
 		r.HandleFunc("/delete-account", deleteAccountHandler)
 		r.HandleFunc("/reset-password", resetPasswordHandler)
+		// admin commands
+		r.HandleFunc("/admin/user/*", adminUserHandler)
 	})
 
 	base.HandleFunc("/logout", logoutHandler)
@@ -969,9 +975,6 @@ func runHTTPServer() {
 
 	// Used by Caddy
 	base.HandleFunc("/check-domain", checkDomainHandler)
-
-	// admin commands
-	base.HandleFunc("/admin/user/*", adminUserHandler)
 
 	// 404 fallback for unmatched routes
 	base.NotFound(func(w http.ResponseWriter, r *http.Request) {
