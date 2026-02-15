@@ -16,6 +16,7 @@ import (
 	"os"
 	"path"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/pkg/sftp"
@@ -26,9 +27,14 @@ type Connection struct {
 	User string
 }
 
+// sftpPath strips the leading / from cleanPath since DB stores paths without it.
+func sftpPath(p string) string {
+	return strings.TrimPrefix(cleanPath(p), "/")
+}
+
 func (con *Connection) Fileread(request *sftp.Request) (io.ReaderAt, error) {
 	// Get file from database
-	fileName := cleanPath(request.Filepath)
+	fileName := sftpPath(request.Filepath)
 	file, err := getFileByName(con.User, fileName)
 	if err != nil {
 		return nil, err
@@ -40,7 +46,7 @@ func (con *Connection) Fileread(request *sftp.Request) (io.ReaderAt, error) {
 
 func (conn *Connection) Filewrite(request *sftp.Request) (io.WriterAt, error) {
 	// check user perms -- cant write others files
-	fileName := cleanPath(request.Filepath)
+	fileName := sftpPath(request.Filepath)
 	err := checkIfValidFile(conn.User, fileName, []byte{})
 	if err != nil {
 		return nil, err
@@ -55,49 +61,112 @@ func (conn *Connection) Filewrite(request *sftp.Request) (io.WriterAt, error) {
 }
 
 func (conn *Connection) Filelist(request *sftp.Request) (sftp.ListerAt, error) {
-	dirPath := cleanPath(request.Filepath)
+	p := sftpPath(request.Filepath)
 	switch request.Method {
 	case "List":
-		files, err := getFilesInDirectory(conn.User, dirPath)
+		user, err := getUserByName(conn.User)
 		if err != nil {
 			return nil, err
+		}
+
+		// Query file names and sizes without loading content blobs
+		rows, err := DB.Query("SELECT name, COALESCE(LENGTH(content),0), updated FROM files WHERE authorid = ? ORDER BY name", user.ID)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+
+		prefix := p
+		if prefix != "" {
+			prefix += "/"
 		}
 
 		var fileInfos []os.FileInfo
-		for _, file := range files {
-			fileInfos = append(fileInfos, &dbFileInfo{
-				name:     path.Base(file.Name),
-				size:     0, // Will be calculated if needed
-				modTime:  file.UpdatedTime,
-				isDir:    false,
-				fileName: file.Name,
-				username: conn.User,
-			})
+		seenDirs := make(map[string]bool)
+
+		for rows.Next() {
+			var name string
+			var size int64
+			var updated time.Time
+			if err := rows.Scan(&name, &size, &updated); err != nil {
+				return nil, err
+			}
+
+			// Filter to files under this directory
+			if prefix != "" {
+				if !strings.HasPrefix(name, prefix) {
+					continue
+				}
+				name = strings.TrimPrefix(name, prefix)
+			}
+
+			// Check if this is a direct child or in a subdirectory
+			if idx := strings.Index(name, "/"); idx >= 0 {
+				dirName := name[:idx]
+				if !seenDirs[dirName] {
+					seenDirs[dirName] = true
+					fileInfos = append(fileInfos, &dbFileInfo{
+						name:    dirName,
+						isDir:   true,
+						modTime: updated,
+					})
+				}
+			} else {
+				fileInfos = append(fileInfos, &dbFileInfo{
+					name:    name,
+					size:    size,
+					modTime: updated,
+				})
+			}
 		}
 		return listerat(fileInfos), nil
+
 	case "Stat":
-		file, err := getFileByName(conn.User, dirPath)
+		// Root directory
+		if p == "" {
+			return listerat([]os.FileInfo{&dbFileInfo{
+				name:    "/",
+				isDir:   true,
+				modTime: time.Now(),
+			}}), nil
+		}
+
+		// Check if it's a file
+		file, err := getFileByName(conn.User, p)
+		if err == nil {
+			return listerat([]os.FileInfo{&dbFileInfo{
+				name:    path.Base(file.Name),
+				size:    int64(len(file.Content)),
+				modTime: file.Updated,
+			}}), nil
+		}
+
+		// Check if it's a directory prefix
+		user, err := getUserByName(conn.User)
 		if err != nil {
 			return nil, err
 		}
-
-		fileInfo := &dbFileInfo{
-			name:     path.Base(file.Name),
-			size:     int64(len(file.Content)),
-			modTime:  file.Updated,
-			isDir:    false,
-			fileName: file.Name,
-			username: conn.User,
+		var count int
+		err = DB.QueryRow("SELECT COUNT(*) FROM files WHERE authorid = ? AND name LIKE ?", user.ID, p+"/%").Scan(&count)
+		if err != nil {
+			return nil, err
 		}
-		return listerat([]os.FileInfo{fileInfo}), nil
+		if count > 0 {
+			return listerat([]os.FileInfo{&dbFileInfo{
+				name:    path.Base(p),
+				isDir:   true,
+				modTime: time.Now(),
+			}}), nil
+		}
+
+		return nil, os.ErrNotExist
 	}
 	return nil, fmt.Errorf("Invalid command")
 }
 
 func (conn *Connection) Filecmd(request *sftp.Request) error {
-	// remove, rename operations on database
-	filePath := cleanPath(request.Filepath)
-	targetPath := cleanPath(request.Target)
+	filePath := sftpPath(request.Filepath)
+	targetPath := sftpPath(request.Target)
 
 	switch request.Method {
 	case "Remove":
@@ -107,20 +176,26 @@ func (conn *Connection) Filecmd(request *sftp.Request) error {
 		}
 		return deleteFile(file.ID)
 	case "Mkdir":
-		// Directories don't exist in database, just return success
 		return nil
+	case "Rmdir":
+		user, err := getUserByName(conn.User)
+		if err != nil {
+			return err
+		}
+		_, err = DB.Exec("DELETE FROM files WHERE authorid = ? AND name LIKE ?", user.ID, filePath+"/%")
+		return err
 	case "Rename":
 		err := checkIfValidFile(conn.User, targetPath, []byte{})
 		if err != nil {
 			return err
 		}
-
 		file, err := getFileByName(conn.User, filePath)
 		if err != nil {
 			return err
 		}
-
 		return updateFile(file.ID, targetPath, file.Content)
+	case "Setstat":
+		return nil
 	}
 	return fmt.Errorf("Unsupported operation: %s", request.Method)
 }
@@ -362,6 +437,11 @@ func (w *dbWriterAt) Close() error {
 		return nil
 	}
 
+	// Validate file size and extension before writing to DB
+	if err := checkIfValidFile(w.username, w.fileName, w.data); err != nil {
+		return err
+	}
+
 	user, err := getUserByName(w.username)
 	if err != nil {
 		return err
@@ -389,16 +469,7 @@ type dbFileInfo struct {
 }
 
 func (f *dbFileInfo) Name() string { return f.name }
-func (f *dbFileInfo) Size() int64 {
-	if f.size == 0 && !f.isDir {
-		// Lazy load size from database
-		file, err := getFileByName(f.username, f.fileName)
-		if err == nil {
-			f.size = int64(len(file.Content))
-		}
-	}
-	return f.size
-}
+func (f *dbFileInfo) Size() int64  { return f.size }
 func (f *dbFileInfo) Mode() os.FileMode {
 	if f.isDir {
 		return os.ModeDir | 0755

@@ -26,6 +26,7 @@ func init() {
 
 func main() {
 	dbfile := flag.String("c", "flounder.db", "path to db file") // doesnt work atm
+	host := flag.String("host", "", "override host (e.g. flounder.alexwennerberg.com)")
 	backup := flag.Bool("backup", false, "run database backup and exit")
 	flag.Parse()
 	StartTime = time.Now()
@@ -36,6 +37,9 @@ func main() {
 		c.BuildCommit = BuildCommit
 	}
 	c.DBFile = *dbfile
+	if *host != "" {
+		c.Host = *host
+	}
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -67,7 +71,7 @@ func main() {
 	startBackupJob()
 
 	wg := new(sync.WaitGroup)
-	wg.Add(3)
+	wg.Add(4)
 	go func() {
 		runHTTPServer()
 		wg.Done()
@@ -76,10 +80,10 @@ func main() {
 		runGeminiServer()
 		wg.Done()
 	}()
-	// go func() {
-	// runSFTPServer()
-	// wg.Done()
-	// }()
+	go func() {
+		runSFTPServer()
+		wg.Done()
+	}()
 	go func() {
 		runFingerServer()
 		wg.Done()
