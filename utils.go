@@ -116,7 +116,13 @@ func checkIfValidFile(username string, filename string, fileBytes []byte) error 
 	if err != nil {
 		return err
 	}
-	if len(myFiles) >= c.MaxFilesPerUser {
+
+	// Check if this is a new file or updating existing file
+	existingFile, _ := getFileByName(username, filename)
+	isNewFile := existingFile == nil
+
+	// Only check max files limit for new files
+	if isNewFile && len(myFiles) >= c.MaxFilesPerUser {
 		return fmt.Errorf("You have reached the max number of files. Delete some before uploading")
 	}
 
@@ -142,7 +148,15 @@ func checkIfValidFile(username string, filename string, fileBytes []byte) error 
 		currentSize += fileSize
 	}
 
-	if currentSize+int64(len(fileBytes)) > c.MaxUserBytes {
+	// If updating an existing file, subtract its current size from the total
+	// since it will be replaced
+	var existingFileSize int64
+	if existingFile != nil {
+		existingFileSize = int64(len(existingFile.Content))
+	}
+
+	newTotalSize := currentSize - existingFileSize + int64(len(fileBytes))
+	if newTotalSize > c.MaxUserBytes {
 		return fmt.Errorf("You are out of storage space. Delete some files before continuing.")
 	}
 	return nil

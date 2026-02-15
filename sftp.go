@@ -4,13 +4,13 @@
 package main
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/pem"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"log"
 	"net"
 	"os"
@@ -162,19 +162,9 @@ func runSFTPServer() {
 		},
 	}
 
-	// TODO generate key automatically
-	if _, err := os.Stat(c.HostKeyPath); os.IsNotExist(err) {
-		// path/to/whatever does not exist
-		log.Println("Host key not found, generating host key")
-		err := GenerateRSAKeys()
-		if err != nil {
-			log.Fatal(err)
-		}
-	}
-
-	privateBytes, err := ioutil.ReadFile(c.HostKeyPath)
+	privateBytes, err := loadOrGenerateHostKey()
 	if err != nil {
-		log.Fatal("Failed to load private key", err)
+		log.Fatal(err)
 	}
 
 	private, err := ssh.ParsePrivateKey(privateBytes)
@@ -288,35 +278,36 @@ func acceptInboundConnection(conn net.Conn, config *ssh.ServerConfig) {
 	}
 }
 
-// GenerateRSAKeys generate rsa private and public keys and write the
-// private key to specified file and the public key to the specified
-// file adding the .pub suffix
-func GenerateRSAKeys() error {
+// loadOrGenerateHostKey loads the SSH host key from the database,
+// generating a new one if none exists.
+func loadOrGenerateHostKey() ([]byte, error) {
+	privPEM, err := getConfigValue("ssh_host_key")
+	if err == nil {
+		return []byte(privPEM), nil
+	}
+
+	log.Println("Host key not found in database, generating new key")
+
 	key, err := rsa.GenerateKey(rand.Reader, 4096)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	o, err := os.OpenFile(c.HostKeyPath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0600)
-	if err != nil {
-		return err
-	}
-	defer o.Close()
-
+	var buf bytes.Buffer
 	priv := &pem.Block{
 		Type:  "RSA PRIVATE KEY",
 		Bytes: x509.MarshalPKCS1PrivateKey(key),
 	}
-
-	if err := pem.Encode(o, priv); err != nil {
-		return err
+	if err := pem.Encode(&buf, priv); err != nil {
+		return nil, err
 	}
 
-	pub, err := ssh.NewPublicKey(&key.PublicKey)
-	if err != nil {
-		return err
+	pemBytes := buf.Bytes()
+	if err := setConfigValue("ssh_host_key", string(pemBytes)); err != nil {
+		return nil, err
 	}
-	return ioutil.WriteFile(c.HostKeyPath+".pub", ssh.MarshalAuthorizedKey(pub), 0600)
+
+	return pemBytes, nil
 }
 
 // Database-backed implementations for SFTP

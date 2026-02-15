@@ -662,6 +662,17 @@ func extractContext(content, query string, contextLength int) string {
 	return context
 }
 
+func getConfigValue(key string) (string, error) {
+	var value string
+	err := DB.QueryRow("SELECT value FROM config WHERE key = ?", key).Scan(&value)
+	return value, err
+}
+
+func setConfigValue(key, value string) error {
+	_, err := DB.Exec("INSERT INTO config(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = ?", key, value, value)
+	return err
+}
+
 func generateCookieKeyIfDNE() []byte {
 	rows, err := DB.Query("SELECT value FROM cookie_key LIMIT 1")
 	defer rows.Close()
