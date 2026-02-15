@@ -29,3 +29,5 @@ require (
 	golang.org/x/sys v0.35.0 // indirect
 	golang.org/x/text v0.28.0 // indirect
 )
+
+replace git.sr.ht/~aw/gmi2html v0.1.5 => ./gmi2html
