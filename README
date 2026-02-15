@@ -15,10 +15,9 @@ Building and running locally Requirements:
 * go >= 1.15
 * sqlite dev libraries
 
-To run locally, copy example-config.toml to flounder.toml, then run:
+To run locally:
 
-mkdir files
-go run . serve
+go run -ldflags "-X main.Debug=debug" .
 
 Add the following to /etc/hosts (include any other users you want to create):
 
