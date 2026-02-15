@@ -32,6 +32,14 @@ func sftpPath(p string) string {
 	return strings.TrimPrefix(cleanPath(p), "/")
 }
 
+// escapeLike escapes SQL LIKE wildcards so user input is matched literally.
+func escapeLike(s string) string {
+	s = strings.ReplaceAll(s, `\`, `\\`)
+	s = strings.ReplaceAll(s, `%`, `\%`)
+	s = strings.ReplaceAll(s, `_`, `\_`)
+	return s
+}
+
 func (con *Connection) Fileread(request *sftp.Request) (io.ReaderAt, error) {
 	// Get file from database
 	fileName := sftpPath(request.Filepath)
@@ -147,7 +155,7 @@ func (conn *Connection) Filelist(request *sftp.Request) (sftp.ListerAt, error) {
 			return nil, err
 		}
 		var count int
-		err = DB.QueryRow("SELECT COUNT(*) FROM files WHERE authorid = ? AND name LIKE ?", user.ID, p+"/%").Scan(&count)
+		err = DB.QueryRow("SELECT COUNT(*) FROM files WHERE authorid = ? AND name LIKE ? ESCAPE '\\'", user.ID, escapeLike(p)+"/%").Scan(&count)
 		if err != nil {
 			return nil, err
 		}
@@ -182,7 +190,7 @@ func (conn *Connection) Filecmd(request *sftp.Request) error {
 		if err != nil {
 			return err
 		}
-		_, err = DB.Exec("DELETE FROM files WHERE authorid = ? AND name LIKE ?", user.ID, filePath+"/%")
+		_, err = DB.Exec("DELETE FROM files WHERE authorid = ? AND name LIKE ? ESCAPE '\\'", user.ID, escapeLike(filePath)+"/%")
 		return err
 	case "Rename":
 		err := checkIfValidFile(conn.User, targetPath, []byte{})
@@ -419,8 +427,13 @@ func (w *dbWriterAt) WriteAt(p []byte, off int64) (n int, err error) {
 		return 0, fmt.Errorf("negative offset")
 	}
 
-	// Expand data slice if necessary
+	// Reject writes that would exceed the max file size to prevent OOM
 	end := off + int64(len(p))
+	if end > int64(c.MaxFileBytes) {
+		return 0, fmt.Errorf("file too large")
+	}
+
+	// Expand data slice if necessary
 	if end > int64(len(w.data)) {
 		newData := make([]byte, end)
 		copy(newData, w.data)
