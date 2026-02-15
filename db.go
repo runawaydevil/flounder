@@ -534,7 +534,8 @@ authorid integer not null,
 name text not null,
 content blob,
 created datetime default current_timestamp,
-updated datetime default current_timestamp
+updated datetime default current_timestamp,
+unique(authorid, name)
 );
 
 create table if not exists config (

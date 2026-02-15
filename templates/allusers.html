@@ -1,0 +1,8 @@
+{{template "header" .}}
+<h1>All Users</h1>
+{{template "nav.html" .}}
+<br>
+{{ range .Users}}
+<a href="//{{$.Config.Host}}/updates/{{.}}" class='person-link'>{{.}}</a>
+{{end}}
+{{template "footer" .}}

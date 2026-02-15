@@ -175,6 +175,7 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 				Created: file.UpdatedTime, // actually updated. kinda funky
 			})
 		}
+		feed.Updated = latestFeedTime(feed.Items)
 		res, err := feed.ToAtom()
 		if err != nil {
 			serverError(w, r, err)
@@ -257,11 +258,15 @@ func editFileHandler(w http.ResponseWriter, r *http.Request) {
 		} else {
 			// File exists, update it
 			if newName != fileName {
-				// Delete old file and create new one with new name
+				// Delete old file
 				err = deleteFile(existingFile.ID)
 				if err != nil {
 					errorPage(w, r, http.StatusBadRequest, err.Error())
 					return
+				}
+				// If a file with the new name already exists, delete it first
+				if destFile, err := getFileByName(user.Username, newName); err == nil {
+					deleteFile(destFile.ID)
 				}
 				err = newFile(user.ID, newName, fileBytes)
 				if err != nil {
@@ -338,34 +343,44 @@ func stripEXIF(data []byte, fileName string) ([]byte, error) {
 func uploadFilesHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {
 		user := getAuthUser(r)
-		r.ParseMultipartForm(10 << 6) // why does this not work
-		file, fileHeader, err := r.FormFile("file")
+		err := r.ParseMultipartForm(10 << 20) // 10 MB
 		if err != nil {
-			log.Println(err)
+			errorPage(w, r, http.StatusBadRequest, "Could not parse upload")
+			return
+		}
+		files := r.MultipartForm.File["file"]
+		if len(files) == 0 {
 			errorPage(w, r, http.StatusBadRequest, "No file selected. Please go back and select a file.")
 			return
 		}
-		fileName := strings.TrimPrefix(cleanPath(fileHeader.Filename), "/")
-		defer file.Close()
-		dest, _ := ioutil.ReadAll(file)
+		for _, fileHeader := range files {
+			file, err := fileHeader.Open()
+			if err != nil {
+				log.Println(err)
+				continue
+			}
+			fileName := strings.TrimPrefix(cleanPath(fileHeader.Filename), "/")
+			dest, _ := ioutil.ReadAll(file)
+			file.Close()
 
-		// Strip EXIF data from images
-		dest, err = stripEXIF(dest, fileName)
-		if err != nil {
-			log.Printf("Warning: Failed to strip EXIF from %s: %v", fileName, err)
-		}
+			// Strip EXIF data from images
+			dest, err = stripEXIF(dest, fileName)
+			if err != nil {
+				log.Printf("Warning: Failed to strip EXIF from %s: %v", fileName, err)
+			}
 
-		err = checkIfValidFile(user.Username, fileName, dest)
-		if err != nil {
-			errorPage(w, r, http.StatusBadRequest, err.Error())
-			return
-		}
+			err = checkIfValidFile(user.Username, fileName, dest)
+			if err != nil {
+				errorPage(w, r, http.StatusBadRequest, err.Error())
+				return
+			}
 
-		// Store file in database
-		err = newFile(user.ID, fileName, dest)
-		if err != nil {
-			serverError(w, r, err)
-			return
+			// Store file in database
+			err = newFile(user.ID, fileName, dest)
+			if err != nil {
+				serverError(w, r, err)
+				return
+			}
 		}
 	}
 	http.Redirect(w, r, "/my_site", http.StatusSeeOther)

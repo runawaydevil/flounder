@@ -35,6 +35,7 @@ func (gf *Gemfeed) toAtomFeed() string {
 			Content: fe.Content,
 		})
 	}
+	feed.Updated = latestFeedTime(feed.Items)
 	res, _ := feed.ToAtom()
 	return res
 }
@@ -148,4 +149,16 @@ func generateFeedFromUser(user string) *Gemfeed {
 		return feed.Entries[i].Date.After(feed.Entries[j].Date)
 	})
 	return &feed
+}
+
+// latestFeedTime returns the most recent date from a list of feed items,
+// or zero time if the list is empty.
+func latestFeedTime(items []*feeds.Item) time.Time {
+	var latest time.Time
+	for _, item := range items {
+		if item.Created.After(latest) {
+			latest = item.Created
+		}
+	}
+	return latest
 }
