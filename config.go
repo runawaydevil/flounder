@@ -13,7 +13,6 @@ type Config struct {
 	MaxFileBytes    int
 	MaxFilesPerUser int
 	MaxUserBytes    int64
-	CookieStoreKey  string
 	EnableSFTP      bool
 	HttpPort        int
 }
