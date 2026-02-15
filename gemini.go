@@ -13,7 +13,6 @@ import (
 	"time"
 
 	gmi "git.sr.ht/~adnano/go-gemini"
-	"git.sr.ht/~adnano/go-gemini/certificate"
 )
 
 //go:embed templates/*.gmi
@@ -215,7 +214,7 @@ func gmiPage(_ context.Context, w gmi.ResponseWriter, r *gmi.Request) {
 	w.Write(fileContent)
 }
 
-var certificates = certificate.Store{}
+var certificates = CertStore{}
 
 func runGeminiServer() {
 	log.Println("Starting gemini server")
@@ -224,7 +223,12 @@ func runGeminiServer() {
 	server.ReadTimeout = 1 * time.Minute
 	server.WriteTimeout = 2 * time.Minute
 
-	err = certificates.Load(c.GeminiCertStore)
+	// One-time migration from filesystem cert store
+	if err := certificates.MigrateFromDir("certs"); err != nil {
+		log.Printf("Certificate migration warning: %v", err)
+	}
+
+	err = certificates.Load()
 	if err != nil {
 		log.Fatal(err)
 	}

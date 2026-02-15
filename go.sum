@@ -1,7 +1,5 @@
 git.sr.ht/~adnano/go-gemini v0.2.6 h1:3TBtoY6Id62al/o4RF6NDS83dPfFqewB56Pd+AKPSr0=
 git.sr.ht/~adnano/go-gemini v0.2.6/go.mod h1:3BB0/uhL1n6enIi3cJsY08Es0WZbHjxIedO0XrsobdE=
-git.sr.ht/~aw/gmi2html v0.1.5 h1:2PXtMy5fgucStVE4lrKjY1FvWJGShsG5TMVy2UAEY64=
-git.sr.ht/~aw/gmi2html v0.1.5/go.mod h1:WXvBJ0UXRsTcMcm/jmE1yJXz4bxUZDdFqv8HDcIueE0=
 git.sr.ht/~aw/gorilla-feeds v1.1.4 h1:bL78pZ1DtHEhumHK0iWQi30uwEkWtetMfnyt9TFcdlc=
 git.sr.ht/~aw/gorilla-feeds v1.1.4/go.mod h1:VLpbtNDEWoaJKU41Crj6r3ChvlqYvBm56c0O6IM457g=
 github.com/creack/pty v1.1.9/go.mod h1:oKZEueFk5CKHvIhNR5MUki03XCEU+Q6VDXinZuGJ33E=

@@ -542,6 +542,15 @@ key text unique,
 value text
 );
 
+create table if not exists certificates (
+id integer primary key,
+scope text not null unique,
+cert_data blob not null,
+private_key_data blob not null,
+created_at datetime default current_timestamp,
+expires_at datetime not null
+);
+
 create index if not exists fnidx on files(name);
 create index if not exists faidx on files(authorid);
 create index if not exists unidx on user(username);
