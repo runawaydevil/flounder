@@ -7,5 +7,4 @@ COMMIT=$(git rev-parse HEAD)
 CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=x86_64-linux-musl-gcc go build -ldflags "-X main.BuildCommit=$COMMIT" -o flounder .
 
 scp flounder alex@flounder.online:~
-ssh alex@flounder.online "sudo mv flounder /usr/local/bin/flounder"
-ssh alex@flounder.online "sudo rc-service flounder restart"
+ssh alex@flounder.online "sudo cp ~/flounder /home/flounder/go-flounder/flounder && sudo rc-service flounder restart"
