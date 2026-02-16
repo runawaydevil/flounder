@@ -1,6 +1,8 @@
 package stats
 
 import (
+	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -157,6 +159,8 @@ func (s *Stats) generate() {
 	s.mu.Unlock()
 }
 
+var graphCounter int
+
 func (s *Stats) graph(title string, w, h uint, start, end time.Time, build func(*rrd.Grapher)) string {
 	g := rrd.NewGrapher()
 	g.SetTitle(title)
@@ -168,5 +172,16 @@ func (s *Stats) graph(title string, w, h uint, start, end time.Time, build func(
 	if err != nil {
 		return ""
 	}
-	return string(buf)
+	// Make glyph/clip IDs unique per graph so multiple inline SVGs don't collide
+	graphCounter++
+	prefix := fmt.Sprintf("g%d-", graphCounter)
+	svg := string(buf)
+	svg = strings.ReplaceAll(svg, "id=\"glyph-", "id=\""+prefix+"glyph-")
+	svg = strings.ReplaceAll(svg, "#glyph-", "#"+prefix+"glyph-")
+	svg = strings.ReplaceAll(svg, "id=\"clip-", "id=\""+prefix+"clip-")
+	svg = strings.ReplaceAll(svg, "#clip-", "#"+prefix+"clip-")
+	svg = strings.ReplaceAll(svg, "id=\"mask-", "id=\""+prefix+"mask-")
+	svg = strings.ReplaceAll(svg, "#mask-", "#"+prefix+"mask-")
+	svg = strings.ReplaceAll(svg, "id=\"surface", "id=\""+prefix+"surface")
+	return svg
 }
