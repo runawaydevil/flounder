@@ -2,6 +2,7 @@
 <h1>Admin</h1>
 {{template "nav.html" .}}
 <br>
+<p><a href="/admin/stats">Server Stats</a></p>
 {{ if .Flash }}<div class="alert">{{ .Flash }}</div><br>{{ end }}
 {{ range .Users }}
 <details>

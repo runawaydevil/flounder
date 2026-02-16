@@ -22,7 +22,8 @@ import (
 	"git.sr.ht/~aw/gmi2html"
 	feeds "git.sr.ht/~aw/gorilla-feeds"
 
-	// "github.com/alexwennerberg/rrdmetrics"
+	"github.com/alexwennerberg/flounder/stats"
+	"github.com/alexwennerberg/rrdmetrics"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/hostrouter"
@@ -34,6 +35,7 @@ import (
 
 var t *template.Template
 var SessionStore *sessions.CookieStore
+var serverStats *stats.Stats
 
 //go:embed templates/* templates/static/*
 var viewBundle embed.FS
@@ -606,6 +608,28 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 	serveHTML(w, r, "admin", tmpl)
 }
 
+func adminStatsHandler(w http.ResponseWriter, r *http.Request) {
+	user := getAuthUser(r)
+	if !user.Admin {
+		forbiddenError(w, r)
+		return
+	}
+	if r.Method == "POST" {
+		serverStats.Refresh()
+		http.Redirect(w, r, "/admin/stats", http.StatusSeeOther)
+		return
+	}
+	tmpl := map[string]any{}
+	graphs := serverStats.Graphs()
+	type graphData struct{ SVG template.HTML }
+	var gd []graphData
+	for _, g := range graphs {
+		gd = append(gd, graphData{template.HTML(g.SVG)})
+	}
+	tmpl["Graphs"] = gd
+	serveHTML(w, r, "admin_stats", tmpl)
+}
+
 // Server a user's file from database
 func userFile(w http.ResponseWriter, r *http.Request) {
 	var userName string
@@ -938,9 +962,9 @@ func runHTTPServer() {
 	})
 	t = loadTemplates()
 
-	// _rrd := rrdmetrics.NewCollector("test.rrd")
+	_rrd := rrdmetrics.NewCollector("metrics.rrd")
 	r := chi.NewRouter()
-	// r.Use(_rrd.HTTPMetric("total"))
+	r.Use(_rrd.HTTPMetric("total"))
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.RequestID)
 	r.Use(httplog.RequestLogger(logger))
@@ -954,8 +978,8 @@ func runHTTPServer() {
 	})
 
 	base := chi.NewRouter()
-	// rrd := _rrd.NewChiCollector(base)
-	// base.Use(rrd.RouteMetrics())
+	rrd := _rrd.NewChiCollector(base)
+	base.Use(rrd.RouteMetrics())
 	base.Use(UserChecker)
 	base.HandleFunc("/", rootHandler)
 	// TODO make this just work
@@ -969,6 +993,7 @@ func runHTTPServer() {
 		r.HandleFunc("/me", myAccountHandler)
 		r.HandleFunc("/my_site/flounder-archive.zip", archiveHandler)
 		r.HandleFunc("/admin", adminHandler)
+		r.HandleFunc("/admin/stats", adminStatsHandler)
 		r.HandleFunc("/edit/*", editFileHandler)
 		// TODO split out -- requires flash
 		// base.HandleFunc("/save-file", saveFileHandler)
@@ -1002,10 +1027,12 @@ func runHTTPServer() {
 	hr := hostrouter.New()
 	hr.Map(c.Host, base)
 	hr.Map("*", sub)
-	// err := rrd.Run()
-	// if err != nil {
-	// log.Fatal(err)
-	// }
+	err := rrd.Run()
+	if err != nil {
+		log.Fatal(err)
+	}
+	serverStats = stats.New("metrics.rrd")
+	serverStats.Run()
 	// TODO figure out why it doesnt interact with hostrouter
 	r.Mount("/", hr)
 	srv := &http.Server{

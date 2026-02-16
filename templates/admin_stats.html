@@ -1,0 +1,14 @@
+{{template "header" .}}
+<h1>Server Stats</h1>
+{{template "nav.html" .}}
+<br>
+<p><a href="/admin">&larr; Back to admin</a></p>
+<form method="POST" class="inline"><input class="button" type="submit" value="Refresh Graphs" /></form>
+{{ range .Graphs }}
+<div class="stats-graph">
+  {{ .SVG }}
+</div>
+{{ else }}
+<p>No stats available yet. Graphs are generated every 15 minutes.</p>
+{{ end }}
+{{template "footer" .}}
