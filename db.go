@@ -555,6 +555,7 @@ expires_at datetime not null
 create index if not exists fnidx on files(name);
 create index if not exists faidx on files(authorid);
 create index if not exists unidx on user(username);
+create index if not exists files_updated_idx on files(updated desc);
 
 pragma journal_mode = wal;
 pragma busy_timeout = 5000;

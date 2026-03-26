@@ -4,6 +4,11 @@
 <br>
 <p><a href="/admin">&larr; Back to admin</a></p>
 <form method="POST" class="inline"><input class="button" type="submit" value="Refresh Graphs" /></form>
+<div style="margin: 1em 0;">
+  {{if eq .Period "24h"}}<strong>24h</strong>{{else}}<a href="/admin/stats?period=24h">24h</a>{{end}}
+  |
+  {{if eq .Period "7d"}}<strong>7d</strong>{{else}}<a href="/admin/stats?period=7d">7d</a>{{end}}
+</div>
 {{ range .Graphs }}
 <div class="stats-graph">
   {{ .SVG }}

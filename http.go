@@ -619,8 +619,13 @@ func adminStatsHandler(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/stats", http.StatusSeeOther)
 		return
 	}
+	period := r.URL.Query().Get("period")
+	if period != "7d" {
+		period = "24h"
+	}
 	tmpl := map[string]any{}
-	graphs := serverStats.Graphs()
+	tmpl["Period"] = period
+	graphs := serverStats.Graphs(period)
 	type graphData struct{ SVG template.HTML }
 	var gd []graphData
 	for _, g := range graphs {
@@ -1022,6 +1027,7 @@ func runHTTPServer() {
 	})
 
 	sub := chi.NewRouter()
+	sub.Use(_rrd.HTTPMetric("subdomain"))
 	sub.HandleFunc("/*", userFile)
 
 	hr := hostrouter.New()

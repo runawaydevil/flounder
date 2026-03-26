@@ -6,7 +6,7 @@ const GemlogFolder = "gemlog"
 // TODO make global
 type Config struct {
 	BuildCommit string
-	DBFile          string
+	DBFile      string
 
 	Host            string
 	OkExtensions    []string
@@ -25,6 +25,6 @@ func getConfig() (Config, error) {
 	config.MaxFileBytes = 1000000  // 1MB
 	config.MaxUserBytes = 10000000 // 10 MB
 	config.MaxFilesPerUser = 1024
-	config.OkExtensions = []string{".gmi", ".txt", ".jpg", ".gif", ".png", ".json", ".gemini", ""}
+	config.OkExtensions = []string{".plan", ".gmi", ".txt", ".jpg", ".gif", ".png", ".json", ".gemini", ""}
 	return config, nil
 }
