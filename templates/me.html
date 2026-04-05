@@ -36,6 +36,28 @@
   </div>
 </form>
 <br>
+{{ if gt .AuthUser.InviteTokens 0 }}
+<p>You have <strong>{{.AuthUser.InviteTokens}}</strong> invite{{ if gt .AuthUser.InviteTokens 1 }}s{{ end }} remaining.</p>
+<button class="button" id="generate-invite-btn">Generate Invite Link</button>
+<script>
+document.getElementById('generate-invite-btn').addEventListener('click', function() {
+  fetch('/me/generate-invite', {method: 'POST'})
+    .then(function(r) {
+      if (!r.ok) return r.text().then(function(t) { alert(t); throw t; });
+      return r.text();
+    })
+    .then(function(link) {
+      navigator.clipboard.writeText(link).then(function() {
+        alert('Invite link copied to clipboard:\n' + link);
+      }, function() {
+        alert('Invite link (copy manually):\n' + link);
+      });
+    });
+});
+</script>
+{{ else }}
+<p>You have no invites remaining.</p>
+{{ end }}
 <a href="/reset-password">Reset password</a>
 <p><a href="/my_site/flounder-archive.zip">🗄️ Download my site archive (.zip)</a></p>
 <details>

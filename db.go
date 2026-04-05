@@ -68,14 +68,16 @@ type File struct { // also folders
 }
 
 type User struct {
-	ID        int
-	Username  string
-	Email     string
-	Active    bool
-	Admin     bool
-	CreatedAt int64 // timestamp
-	Reference string
-	Domain    string
+	ID           int
+	Username     string
+	Email        string
+	Active       bool
+	Admin        bool
+	CreatedAt    int64 // timestamp
+	Reference    string
+	Domain       string
+	InvitedBy    sql.NullString
+	InviteTokens int
 }
 
 // kinda hacky
@@ -125,8 +127,8 @@ func refreshDomainMap() error {
 }
 func getUserByID(id int) (*User, error) {
 	var user User
-	row := DB.QueryRow(`SELECT id, username, email, active, admin, reference, domain from user WHERE id = ?`, id)
-	err := row.Scan(&user.ID, &user.Username, &user.Email, &user.Active, &user.Admin, &user.Reference, &user.Domain)
+	row := DB.QueryRow(`SELECT id, username, email, active, admin, reference, domain, invite_tokens from user WHERE id = ?`, id)
+	err := row.Scan(&user.ID, &user.Username, &user.Email, &user.Active, &user.Admin, &user.Reference, &user.Domain, &user.InviteTokens)
 	if err != nil {
 		return nil, err
 	}
@@ -135,8 +137,8 @@ func getUserByID(id int) (*User, error) {
 
 func getUserByName(username string) (*User, error) {
 	var user User
-	row := DB.QueryRow(`SELECT id, username, email, active, admin, reference, domain from user WHERE username = ?`, username)
-	err := row.Scan(&user.ID, &user.Username, &user.Email, &user.Active, &user.Admin, &user.Reference, &user.Domain)
+	row := DB.QueryRow(`SELECT id, username, email, active, admin, reference, domain, invite_tokens from user WHERE username = ?`, username)
+	err := row.Scan(&user.ID, &user.Username, &user.Email, &user.Active, &user.Admin, &user.Reference, &user.Domain, &user.InviteTokens)
 	if err != nil {
 		return nil, err
 	}
@@ -144,20 +146,114 @@ func getUserByName(username string) (*User, error) {
 }
 
 func getUsers() ([]User, error) {
-	rows, err := DB.Query(`SELECT username, email, active, admin, created_at, reference, domain from user ORDER BY created_at DESC`)
+	rows, err := DB.Query(`
+		SELECT u.username, u.email, u.active, u.admin, u.created_at, u.reference, u.domain, inviter.username
+		FROM user u
+		LEFT JOIN invites i ON i.used_by = u.id
+		LEFT JOIN user inviter ON inviter.id = i.created_by
+		ORDER BY u.created_at DESC`)
 	if err != nil {
 		return nil, err
 	}
 	var users []User
 	for rows.Next() {
 		var user User
-		err = rows.Scan(&user.Username, &user.Email, &user.Active, &user.Admin, &user.CreatedAt, &user.Reference, &user.Domain)
+		err = rows.Scan(&user.Username, &user.Email, &user.Active, &user.Admin, &user.CreatedAt, &user.Reference, &user.Domain, &user.InvitedBy)
 		if err != nil {
 			return nil, err
 		}
 		users = append(users, user)
 	}
 	return users, nil
+}
+
+type Invite struct {
+	Code      string
+	CreatedBy string
+	CreatedAt int64
+	UsedBy    sql.NullString
+	UsedAt    sql.NullInt64
+}
+
+func createInvite(createdByUserID int) (string, error) {
+	b := make([]byte, 16)
+	if _, err := io.ReadFull(rand.Reader, b); err != nil {
+		return "", err
+	}
+	code := fmt.Sprintf("%x", b)
+	_, err := DB.Exec("insert into invites (code, created_by) values (?, ?)", code, createdByUserID)
+	return code, err
+}
+
+func getInvite(code string) (*Invite, error) {
+	inv := &Invite{}
+	row := DB.QueryRow(`SELECT code, used_by, created_at FROM invites WHERE code = ?`, code)
+	err := row.Scan(&inv.Code, &inv.UsedBy, &inv.CreatedAt)
+	if err != nil {
+		return nil, err
+	}
+	if time.Unix(inv.CreatedAt, 0).Add(30 * 24 * time.Hour).Before(time.Now()) {
+		return nil, fmt.Errorf("invite expired")
+	}
+	return inv, nil
+}
+
+func useInvite(code string, userID int64) error {
+	_, err := DB.Exec("UPDATE invites SET used_by = ?, used_at = strftime('%s', 'now') WHERE code = ?", userID, code)
+	return err
+}
+
+func generateUserInvite(userID int) (string, error) {
+	tx, err := DB.Begin()
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+	var tokens int
+	err = tx.QueryRow("SELECT invite_tokens FROM user WHERE id = ?", userID).Scan(&tokens)
+	if err != nil {
+		return "", err
+	}
+	if tokens <= 0 {
+		return "", fmt.Errorf("no invite tokens remaining")
+	}
+	b := make([]byte, 16)
+	if _, err = io.ReadFull(rand.Reader, b); err != nil {
+		return "", err
+	}
+	code := fmt.Sprintf("%x", b)
+	_, err = tx.Exec("INSERT INTO invites (code, created_by) VALUES (?, ?)", code, userID)
+	if err != nil {
+		return "", err
+	}
+	_, err = tx.Exec("UPDATE user SET invite_tokens = invite_tokens - 1 WHERE id = ?", userID)
+	if err != nil {
+		return "", err
+	}
+	return code, tx.Commit()
+}
+
+func getInvites() ([]Invite, error) {
+	rows, err := DB.Query(`
+		SELECT i.code, u.username, i.created_at, uu.username, i.used_at
+		FROM invites i
+		JOIN user u ON i.created_by = u.id
+		LEFT JOIN user uu ON i.used_by = uu.id
+		ORDER BY i.created_at DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var invites []Invite
+	for rows.Next() {
+		var inv Invite
+		err := rows.Scan(&inv.Code, &inv.CreatedBy, &inv.CreatedAt, &inv.UsedBy, &inv.UsedAt)
+		if err != nil {
+			return nil, err
+		}
+		invites = append(invites, inv)
+	}
+	return invites, nil
 }
 
 func checkAuth(user string, password string) error {
@@ -552,6 +648,14 @@ created_at datetime default current_timestamp,
 expires_at datetime not null
 );
 
+create table if not exists invites (
+  code text primary key not null,
+  created_by integer not null references user(id),
+  created_at integer default (strftime('%s', 'now')),
+  used_by integer references user(id),
+  used_at integer
+);
+
 create index if not exists fnidx on files(name);
 create index if not exists faidx on files(authorid);
 create index if not exists unidx on user(username);
@@ -571,6 +675,8 @@ pragma temp_store = memory;
 	if err != nil {
 		log.Fatal(err)
 	}
+	// migrations
+	_, _ = DB.Exec(`ALTER TABLE user ADD COLUMN invite_tokens INTEGER NOT NULL DEFAULT 0`)
 }
 
 // Generate a cryptographically secure key for the cookie store

@@ -4,6 +4,27 @@
 <br>
 <p><a href="/admin/stats">Server Stats</a></p>
 {{ if .Flash }}<div class="alert">{{ .Flash }}</div><br>{{ end }}
+
+<h2>Invites</h2>
+<form action="/admin/invites/create" method="POST">
+  <input class="button" type="submit" value="Generate Invite Code" />
+</form>
+{{ if .Invites }}
+<table>
+  <thead><tr><th>Code</th><th>Created By</th><th>Used By</th></tr></thead>
+  <tbody>
+  {{ range .Invites }}
+  <tr>
+    <td><code>{{.Code}}</code></td>
+    <td>{{.CreatedBy}}</td>
+    <td>{{ if .UsedBy.Valid }}{{.UsedBy.String}}{{ else }}<em>unused</em>{{ end }}</td>
+  </tr>
+  {{ end }}
+  </tbody>
+</table>
+{{ end }}
+
+<h2>Users</h2>
 {{ range .Users }}
 <details>
   <summary><b>{{.Username}}</b> {{if not .Active}}<em>(inactive)</em>{{end}}</summary>
@@ -11,6 +32,7 @@
     <p>Home: <a href="//{{.Username}}.{{$.Config.Host}}">{{.Username}}</a>  </p>
     <p>Email: <a href=mailto:{{.Email}}>{{.Email}}</a></p>
     <p>Reference: {{.Reference}}</p>
+    {{ if .InvitedBy.Valid }}<p>Invited by: <a href="//{{.InvitedBy.String}}.{{$.Config.Host}}">{{.InvitedBy.String}}</a></p>{{ end }}
     <p>Domain: {{.Domain}}</p>
     <p>Created: {{unixTime .CreatedAt 0}}</p>
 <form action="/admin/user/{{.Username}}/delete" method="POST" class="inline">

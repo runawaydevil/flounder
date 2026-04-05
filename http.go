@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"embed"
 	"fmt"
 	"html/template"
@@ -524,6 +525,7 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	tmpl := map[string]any{}
 	if r.Method == "GET" {
+		tmpl["Invite"] = r.URL.Query().Get("invite")
 		serveHTML(w, r, "register", tmpl)
 	} else if r.Method == "POST" {
 		r.ParseForm()
@@ -553,16 +555,37 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reference := r.Form.Get("reference")
+		inviteCode := strings.TrimSpace(r.Form.Get("invite"))
+		var invite *Invite
+		if inviteCode != "" {
+			invite, err = getInvite(inviteCode)
+			if err != nil || invite.UsedBy.Valid {
+				errors = append(errors, "Invalid or already used invite code")
+				invite = nil
+			}
+		}
+		active := invite != nil
 		if len(errors) == 0 {
-			_, err = DB.Exec("insert into user (username, email, password_hash, reference) values ($1, $2, $3, $4)", username, email, string(hashedPassword), reference)
+			var result sql.Result
+			result, err = DB.Exec("insert into user (username, email, password_hash, reference, active) values ($1, $2, $3, $4, $5)", username, email, string(hashedPassword), reference, active)
 			if err != nil {
 				errors = append(errors, "Username or email is already used")
+			} else if active {
+				userID, _ := result.LastInsertId()
+				_ = useInvite(inviteCode, userID)
+				_ = activateUser(username)
+				session, _ := SessionStore.Get(r, "cookie-session")
+				session.Values["uid"] = int(userID)
+				session.Save(r, w)
 			}
 		}
 		if len(errors) > 0 {
 			tmpl["Errors"] = errors
 			w.WriteHeader(400)
 			serveHTML(w, r, "register", tmpl)
+		} else if active {
+			http.Redirect(w, r, "/my_site", http.StatusSeeOther)
+			return
 		} else {
 			tmpl["Message"] = "Registration complete! The server admin will approve your request before you can log in."
 			tmpl["Title"] = "Registration Complete"
@@ -598,14 +621,55 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 		serverError(w, r, err)
 		return
 	}
+	invites, err := getInvites()
+	if err != nil {
+		serverError(w, r, err)
+		return
+	}
 	tmpl := map[string]any{}
 	tmpl["Users"] = allUsers
+	tmpl["Invites"] = invites
 	session, _ := SessionStore.Get(r, "cookie-session")
 	if flashes := session.Flashes(); len(flashes) > 0 {
 		session.Save(r, w)
 		tmpl["Flash"] = flashes[0]
 	}
 	serveHTML(w, r, "admin", tmpl)
+}
+
+func userGenerateInviteHandler(w http.ResponseWriter, r *http.Request) {
+	user := getAuthUser(r)
+	if r.Method != "POST" {
+		http.NotFound(w, r)
+		return
+	}
+	code, err := generateUserInvite(user.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	link := "https://" + c.Host + "/register?invite=" + code
+	w.Header().Set("Content-Type", "text/plain")
+	w.Write([]byte(link))
+}
+
+func adminInviteHandler(w http.ResponseWriter, r *http.Request) {
+	user := getAuthUser(r)
+	if !user.Admin {
+		forbiddenError(w, r)
+		return
+	}
+	if r.Method == "POST" {
+		code, err := createInvite(user.ID)
+		session, _ := SessionStore.Get(r, "cookie-session")
+		if err != nil {
+			session.AddFlash("Error creating invite: " + err.Error())
+		} else {
+			session.AddFlash("New invite link: https://" + c.Host + "/register?invite=" + code)
+		}
+		session.Save(r, w)
+		http.Redirect(w, r, "/admin", http.StatusSeeOther)
+	}
 }
 
 func adminStatsHandler(w http.ResponseWriter, r *http.Request) {
@@ -1008,6 +1072,8 @@ func runHTTPServer() {
 		r.HandleFunc("/reset-password", resetPasswordHandler)
 		// admin commands
 		r.HandleFunc("/admin/user/*", adminUserHandler)
+		r.HandleFunc("/admin/invites/create", adminInviteHandler)
+		r.HandleFunc("/me/generate-invite", userGenerateInviteHandler)
 	})
 
 	base.HandleFunc("/logout", logoutHandler)

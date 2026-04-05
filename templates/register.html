@@ -26,8 +26,9 @@
   </div>
   <label for="reference">How did you hear about flounder?</label>
   <textarea id="reference" name="reference" class="textform" rows=4 required></textarea>
+  <input type="hidden" name="invite" value="{{.Invite}}" />
   <p>
-  Your account will be approved by the admin before you can log in. I should get back to you within a day at the email you provided.
+  {{ if .Invite }}You have been invited and your account will be activated immediately.{{ else }}Your account will be approved by the admin before you can log in.{{ end }}
   </p>
   <div class="error">{{ range .Errors}}{{.}}<br>{{end}} </div>
   <div>
